@@ -52,3 +52,17 @@
     body { overscroll-behavior: none; }
   }
 }
+
+
+/* Native-feeling touch behavior while a match is active. */
+.mobile-game-root {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  overscroll-behavior: none;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.mobile-game-root button { touch-action: manipulation; }
+@media (max-width: 639px) {
+  .mobile-game-root canvas { touch-action: none; }
+}
