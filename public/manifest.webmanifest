@@ -1,0 +1,24 @@
+{
+  "id": "/",
+  "name": "SKYSHIFT ARENA IV",
+  "short_name": "SKYSHIFT IV",
+  "description": "Realistic top-down aerial combat. Play solo or join multiplayer battles.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#060a12",
+  "theme_color": "#07111f",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "icons": [
+    {
+      "src": "/pwa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
