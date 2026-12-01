@@ -286,13 +286,13 @@ export default function App() {
           {/* Zone 1: Emblem & Brand Wordmark */}
           <div className="flex items-center gap-3 whitespace-nowrap shrink-0">
             <img
-              src="/src/assets/images/skyshift_emblem_icon_1796123452808.jpg"
-              alt="SkyShift Arena III emblem"
+              src="/SKYSHIFT-ARENA-IV/src/assets/images/skyshift_emblem_icon_1796123452808.jpg"
+              alt="SKYSHIFT ARENA IV emblem"
               referrerPolicy="no-referrer"
               className="h-9 w-9 rounded-lg object-cover border border-cyan-500/40"
             />
             <span className="font-display text-xl font-bold tracking-wide text-slate-100">
-              SkyShift Arena III
+              SKYSHIFT ARENA IV
             </span>
           </div>
 
@@ -613,7 +613,7 @@ export default function App() {
               <div>
                 <h1 className="font-display text-2xl font-bold text-slate-100">Aircraft Hangar</h1>
                 <p className="text-sm text-slate-400">
-                  Original SkyShift Arena III airframes · 360° flight dynamics · Distinct weapon & regeneration profiles
+                  Original SKYSHIFT ARENA IV airframes · 360° flight dynamics · Distinct weapon & regeneration profiles
                 </p>
               </div>
               <span className="text-xs text-slate-400 font-mono-tabular">

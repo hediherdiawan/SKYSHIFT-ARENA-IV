@@ -40,7 +40,7 @@ function emptyEvents(): RoomEventState {
   };
 }
 
-describe('SkyShift Arena III — Core Terrain, Rules & Combat Acceptance Suite', () => {
+describe('SKYSHIFT ARENA IV — Core Terrain, Rules & Combat Acceptance Suite', () => {
   it('generates non-flat procedural heightmaps with distinct signatures for all 10 arenas', () => {
     expect(ARENA_CATALOG.length).toBe(10);
     const signatures = new Set<string>();
@@ -334,7 +334,7 @@ describe('SkyShift Arena III — Core Terrain, Rules & Combat Acceptance Suite',
   });
 });
 
-describe('SkyShift Arena III — Real WebSocket Multiplayer Integration', () => {
+describe('SKYSHIFT ARENA IV — Real WebSocket Multiplayer Integration', () => {
   let httpServer: import('node:http').Server | null = null;
   let port = 0;
 

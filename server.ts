@@ -1122,7 +1122,7 @@ export async function createAppServer(attachVite = false) {
 if (!process.env.VITEST && process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename)) {
   createAppServer(true).then(({ server }) => {
     server.listen(PORT, '0.0.0.0', () => {
-      console.log(`SkyShift Arena III Server listening on http://0.0.0.0:${PORT}`);
+      console.log(`SKYSHIFT ARENA IV Server listening on http://0.0.0.0:${PORT}`);
     });
   });
 }
