@@ -130,7 +130,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
   const terrainRef = useRef<TerrainBundle | null>(null);
   const rendererRef = useRef<ArenaRenderer | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
-  const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
+  const wakeLockRef = useRef<{ release: () => Promise<void>; addEventListener?: (type: 'release', listener: () => void) => void } | null>(null);
 
   // Live Multiplayer snapshot state
   const mpStateRef = useRef<{
