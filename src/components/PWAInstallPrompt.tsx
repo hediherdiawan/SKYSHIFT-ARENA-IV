@@ -66,7 +66,8 @@ export function PWAInstallPrompt() {
 
   return (
     <div className="fixed bottom-4 left-4 right-4 z-[100] mx-auto flex max-w-xl items-center gap-3 rounded-xl border border-cyan-500/30 bg-slate-950/95 p-3 shadow-2xl shadow-black/50 backdrop-blur-xl"
-      role="status" aria-live="polite">
+      role="status" aria-live="polite"
+      style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 1rem)", left: "calc(env(safe-area-inset-left, 0px) + 1rem)", right: "calc(env(safe-area-inset-right, 0px) + 1rem)" }}>
       {!isOnline ? (
         <WifiOff className="h-5 w-5 shrink-0 text-amber-300" aria-hidden="true" />
       ) : (
