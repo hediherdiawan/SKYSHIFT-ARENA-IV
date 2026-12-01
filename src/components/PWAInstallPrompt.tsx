@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, WifiOff, X, Smartphone } from 'lucide-react';
+import { Download, X } from 'lucide-react';
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -14,7 +14,6 @@ function isIosDevice(): boolean {
 export function PWAInstallPrompt() {
   const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [showIosHelp, setShowIosHelp] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const ios = isIosDevice();
@@ -32,21 +31,21 @@ export function PWAInstallPrompt() {
       setIsInstalled(true);
       setInstallEvent(null);
       setShowIosHelp(false);
+      setDismissed(true);
     };
-    const onOnline = () => setIsOnline(true);
-    const onOffline = () => setIsOnline(false);
-
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('appinstalled', onInstalled);
-    window.addEventListener('online', onOnline);
-    window.addEventListener('offline', onOffline);
     return () => {
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       window.removeEventListener('appinstalled', onInstalled);
-      window.removeEventListener('online', onOnline);
-      window.removeEventListener('offline', onOffline);
     };
   }, []);
+
+  useEffect(() => {
+    if (!installEvent || isInstalled || dismissed) return;
+    const hide = window.setTimeout(() => setDismissed(true), 7000);
+    return () => window.clearTimeout(hide);
+  }, [installEvent, isInstalled, dismissed]);
 
   const install = async () => {
     if (ios) {
@@ -58,51 +57,42 @@ export function PWAInstallPrompt() {
     const choice = await installEvent.userChoice;
     if (choice.outcome === 'accepted') setIsInstalled(true);
     setInstallEvent(null);
+    setDismissed(true);
   };
 
-  const canOfferInstall = !isInstalled && (Boolean(installEvent) || ios);
-
-  if (dismissed || (isInstalled && isOnline) || (!canOfferInstall && isOnline)) return null;
+  // Never show a persistent banner over gameplay. Only offer installation
+  // briefly in a normal browser, and never inside an installed standalone PWA.
+  const canOfferInstall = !isInstalled && !dismissed && (Boolean(installEvent) || ios);
+  if (!canOfferInstall) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 z-[100] mx-auto flex max-w-xl items-center gap-3 rounded-xl border border-cyan-500/30 bg-slate-950/95 p-3 shadow-2xl shadow-black/50 backdrop-blur-xl"
+    <div className="fixed bottom-2 left-2 right-2 z-[100] mx-auto flex max-w-sm items-center gap-2 rounded-lg border border-cyan-500/30 bg-slate-950/95 p-2 shadow-xl shadow-black/40 backdrop-blur-xl sm:bottom-4 sm:left-4 sm:right-4 sm:gap-3 sm:p-3"
       role="status" aria-live="polite"
-      style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 1rem)", left: "calc(env(safe-area-inset-left, 0px) + 1rem)", right: "calc(env(safe-area-inset-right, 0px) + 1rem)" }}>
-      {!isOnline ? (
-        <WifiOff className="h-5 w-5 shrink-0 text-amber-300" aria-hidden="true" />
-      ) : (
-        <Smartphone className="h-5 w-5 shrink-0 text-cyan-300" aria-hidden="true" />
-      )}
+      style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 0.5rem)" }}>
       <div className="min-w-0 flex-1">
-        {!isOnline ? (
+        {showIosHelp ? (
           <>
-            <p className="text-sm font-semibold text-slate-100">Koneksi internet terputus</p>
-            <p className="text-xs text-slate-400">Mode offline aktif. Fitur multiplayer membutuhkan koneksi.</p>
-          </>
-        ) : showIosHelp ? (
-          <>
-            <p className="text-sm font-semibold text-slate-100">Pasang di iPhone / iPad</p>
-            <p className="text-xs text-slate-400">Ketuk Bagikan di Safari, lalu pilih “Tambahkan ke Layar Utama”.</p>
+            <p className="text-xs font-semibold text-slate-100">Pasang di iPhone / iPad</p>
+            <p className="text-[10px] leading-tight text-slate-400">Ketuk Bagikan di Safari, lalu pilih “Tambahkan ke Layar Utama”.</p>
           </>
         ) : (
           <>
-            <p className="text-sm font-semibold text-slate-100">Pasang SKYSHIFT ARENA IV</p>
-            <p className="text-xs text-slate-400">Buka lebih cepat seperti aplikasi, langsung dari layar utama.</p>
+            <p className="text-xs font-semibold text-slate-100">Pasang SKYSHIFT ARENA IV</p>
+            <p className="text-[10px] leading-tight text-slate-400">Tambahkan game ke layar utama HP.</p>
           </>
         )}
       </div>
-      {canOfferInstall && (
+      {canOfferInstall && !showIosHelp && (
         <button type="button" onClick={install}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-cyan-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-cyan-300"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md bg-cyan-400 px-2.5 py-1.5 text-[10px] font-bold text-slate-950 hover:bg-cyan-300"
           aria-label="Install SKYSHIFT ARENA IV">
-          <Download className="h-4 w-4" aria-hidden="true" />
-          Pasang
+          <Download className="h-3 w-3" aria-hidden="true" /> Pasang
         </button>
       )}
       <button type="button" onClick={() => setDismissed(true)}
-        className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+        className="rounded-md p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
         aria-label="Tutup pemberitahuan">
-        <X className="h-4 w-4" aria-hidden="true" />
+        <X className="h-3.5 w-3.5" />
       </button>
     </div>
   );

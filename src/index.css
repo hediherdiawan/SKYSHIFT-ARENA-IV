@@ -40,3 +40,15 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(56, 189, 248, 0.6);
 }
+
+
+/* Small-screen game ergonomics: prevent browser overscroll and respect mobile viewport. */
+@layer base {
+  html, body, #root {
+    min-height: 100%;
+    width: 100%;
+  }
+  @media (max-height: 520px) and (orientation: landscape) {
+    body { overscroll-behavior: none; }
+  }
+}

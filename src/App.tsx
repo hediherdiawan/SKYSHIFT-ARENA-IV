@@ -282,16 +282,16 @@ export default function App() {
     <div className="min-h-screen bg-[#060a12] text-slate-100 flex flex-col">
       {/* 3-Zone Top Bar Contract */}
       <header className="border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-6 py-3.5">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:gap-8 sm:px-6 sm:py-3.5">
           {/* Zone 1: Emblem & Brand Wordmark */}
           <div className="flex items-center gap-3 whitespace-nowrap shrink-0">
             <img
               src="/SKYSHIFT-ARENA-IV/src/assets/images/skyshift_emblem_icon_1796123452808.jpg"
               alt="SKYSHIFT ARENA IV emblem"
               referrerPolicy="no-referrer"
-              className="h-9 w-9 rounded-lg object-cover border border-cyan-500/40"
+              className="h-7 w-7 rounded-lg object-cover border border-cyan-500/40 sm:h-9 sm:w-9"
             />
-            <span className="font-display text-xl font-bold tracking-wide text-slate-100">
+            <span className="font-display text-sm font-bold tracking-wide text-slate-100 sm:text-xl">
               SKYSHIFT ARENA IV
             </span>
           </div>
@@ -326,7 +326,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleLaunchSolo}
-              className="rounded-lg bg-cyan-400 px-5 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-cyan-300 whitespace-nowrap shrink-0"
+              className="rounded-lg bg-cyan-400 px-3 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-cyan-300 whitespace-nowrap shrink-0 sm:px-5 sm:text-sm"
             >
               Launch Sortie
             </button>
@@ -334,13 +334,13 @@ export default function App() {
         </div>
 
         {/* Mobile Tab Row */}
-        <div className="flex md:hidden items-center justify-around border-t border-slate-800/60 px-2 py-2 text-xs">
+        <div className="flex md:hidden items-center justify-around border-t border-slate-800/60 px-1 py-1.5 text-[10px] sm:px-2 sm:py-2 sm:text-xs">
           {(['ARENA', 'HANGAR', 'MULTIPLAYER', 'LEADERBOARD'] as const).map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setTab(t)}
-              className={`px-2.5 py-1 rounded-md whitespace-nowrap ${
+              className={`px-1.5 py-1 rounded-md whitespace-nowrap sm:px-2.5 ${
                 tab === t ? 'bg-slate-800 text-cyan-300 font-semibold' : 'text-slate-400'
               }`}
             >
@@ -350,7 +350,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-8 space-y-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-3 py-4 sm:space-y-8 sm:px-6 sm:py-8">
         {/* Post-Sortie Debrief Summary (when returning from combat) */}
         {lastMatchSummary && (
           <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-cyan-500/40 bg-slate-900/80 px-5 py-3.5">
