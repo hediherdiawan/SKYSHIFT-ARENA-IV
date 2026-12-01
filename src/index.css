@@ -69,3 +69,110 @@
 @media (max-width: 639px) {
   .mobile-game-root canvas { touch-action: none; }
 }
+
+
+/* True touch-first HUD: don't infer mobile from viewport width (phones/tablets can report desktop-sized CSS widths). */
+@media (pointer: coarse), (max-height: 600px) and (orientation: landscape) {
+  .mobile-game-root { overflow: hidden !important; }
+  .mobile-game-root .mobile-hud {
+    width: min(31vw, 210px) !important;
+    top: max(env(safe-area-inset-top), 6px) !important;
+    left: max(env(safe-area-inset-left), 7px) !important;
+    gap: 3px !important;
+  }
+  .mobile-game-root .mobile-hud > div:first-child {
+    padding: 6px 8px !important;
+    border-radius: 11px !important;
+    background: rgba(2, 6, 23, .72) !important;
+    backdrop-filter: blur(7px);
+  }
+  .mobile-game-root .mobile-hud > div:first-child > div:first-child { font-size: 10px !important; }
+  .mobile-game-root .mobile-hud > div:first-child > div:nth-child(2),
+  .mobile-game-root .mobile-hud > div:first-child > div:nth-child(3) { margin-top: 4px !important; }
+  .mobile-game-root .mobile-hud > div:first-child > div:nth-child(2) > div:first-child,
+  .mobile-game-root .mobile-hud > div:first-child > div:nth-child(3) > div:first-child { font-size: 9px !important; }
+  .mobile-game-root .mobile-hud > div:first-child > div:nth-child(2) svg,
+  .mobile-game-root .mobile-hud > div:first-child > div:nth-child(3) svg { width: 12px !important; height: 12px !important; }
+  .mobile-game-root .mobile-hud > div:first-child > div:nth-child(2) > div:last-child,
+  .mobile-game-root .mobile-hud > div:first-child > div:nth-child(3) > div:last-child { height: 4px !important; }
+  .mobile-game-root .mobile-hud > div:first-child > div:last-child {
+    margin-top: 4px !important;
+    padding-top: 4px !important;
+    font-size: 8px !important;
+  }
+  .mobile-game-root .mobile-hud > div:nth-child(2) > div {
+    padding: 4px 7px !important;
+    font-size: 9px !important;
+    border-radius: 7px !important;
+  }
+  .mobile-game-root .mobile-event-banner {
+    top: max(env(safe-area-inset-top), 6px) !important;
+    width: min(40vw, 270px) !important;
+    left: 50% !important;
+    z-index: 12 !important;
+  }
+  .mobile-game-root .mobile-event-banner > div {
+    padding: 5px 8px !important;
+    border-radius: 9px !important;
+    background: rgba(2, 6, 23, .82) !important;
+  }
+  .mobile-game-root .mobile-event-banner > div > div:first-child { font-size: 10px !important; }
+  .mobile-game-root .mobile-event-banner > div > div:last-child { font-size: 9px !important; }
+  .mobile-game-root .mobile-top-controls {
+    top: max(env(safe-area-inset-top), 6px) !important;
+    right: max(env(safe-area-inset-right), 7px) !important;
+    gap: 3px !important;
+  }
+  .mobile-game-root .mobile-top-controls > div:first-child { gap: 4px !important; }
+  .mobile-game-root .mobile-top-controls > div:first-child > span {
+    font-size: 8px !important;
+    padding: 4px 6px !important;
+  }
+  .mobile-game-root .mobile-top-controls button { padding: 5px !important; border-radius: 8px !important; }
+  .mobile-game-root .mobile-top-controls button svg { width: 15px !important; height: 15px !important; }
+  .mobile-game-root .mobile-upgrade-short { display: inline !important; font-size: 9px !important; }
+  .mobile-game-root .mobile-upgrade-long { display: none !important; }
+  .mobile-game-root .mobile-minimap { display: none !important; }
+  .mobile-game-root .mobile-minimap.mobile-open { display: block !important; }
+  .mobile-game-root .mobile-debug-drops { display: none !important; }
+  .mobile-game-root .mobile-left-controls {
+    left: max(env(safe-area-inset-left), 8px) !important;
+    bottom: max(env(safe-area-inset-bottom), 8px) !important;
+    gap: 5px !important;
+  }
+  .mobile-game-root .mobile-left-controls > div:first-child {
+    width: 68px !important;
+    height: 68px !important;
+    background: rgba(2, 6, 23, .52) !important;
+  }
+  .mobile-game-root .mobile-left-controls > div:first-child > div {
+    width: 27px !important;
+    height: 27px !important;
+  }
+  .mobile-game-root .mobile-left-controls > div:first-child > span { font-size: 7px !important; bottom: 3px !important; }
+  .mobile-game-root .mobile-auto-toggle { display: inline-flex !important; top: -23px !important; font-size: 8px !important; padding: 3px 6px !important; }
+  .mobile-game-root .mobile-auto-panel { display: none !important; }
+  .mobile-game-root .mobile-auto-panel.mobile-open { display: block !important; width: min(210px, 48vw) !important; }
+  .mobile-game-root .mobile-right-controls {
+    right: max(env(safe-area-inset-right), 8px) !important;
+    bottom: max(env(safe-area-inset-bottom), 8px) !important;
+    gap: 4px !important;
+  }
+  .mobile-game-root .mobile-right-controls > div:last-child { gap: 4px !important; }
+  .mobile-game-root .mobile-right-controls > div:last-child > button {
+    width: clamp(43px, 6vw, 58px) !important;
+    height: 39px !important;
+    min-width: 0 !important;
+    border-radius: 9px !important;
+    font-size: 8px !important;
+    padding: 3px !important;
+    box-shadow: none !important;
+  }
+  .mobile-game-root .mobile-right-controls > div:last-child > button svg { width: 14px !important; height: 14px !important; }
+  .mobile-game-root .mobile-right-controls > div:last-child > button:last-child {
+    width: clamp(86px, 12vw, 116px) !important;
+    height: 43px !important;
+    font-size: 11px !important;
+  }
+  .mobile-game-root .mobile-right-controls > div:last-child > button:nth-child(4) { font-size: 8px !important; }
+}
