@@ -523,7 +523,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
   });
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-slate-950 select-none">
+    <div className="relative h-[100dvh] w-screen overflow-hidden bg-slate-950 select-none">
       {/* Main 60FPS Battlefield Canvas */}
       <canvas
         ref={canvasRef}
@@ -545,8 +545,8 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
       />
 
       {/* Top-Left Pilot Telemetry HUD: HP, Armor, Regen, Missile Cooldown */}
-      <div className="pointer-events-none absolute top-3 left-3 flex flex-col gap-2 w-72 sm:w-80">
-        <div className="pointer-events-auto rounded-xl border border-slate-700/70 bg-slate-950/80 p-3 backdrop-blur-md">
+      <div className="pointer-events-none absolute top-2 left-2 flex flex-col gap-1.5 w-48 sm:top-3 sm:left-3 sm:gap-2 sm:w-80">
+        <div className="pointer-events-auto rounded-lg border border-slate-700/70 bg-slate-950/85 p-2 sm:rounded-xl sm:p-3 backdrop-blur-md">
           <div className="flex items-center justify-between text-xs text-slate-300">
             <span className="font-display font-bold tracking-wide text-slate-100">{launch.callsign}</span>
             <span className="font-mono-tabular text-slate-400">
@@ -628,11 +628,11 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
       </div>
 
       {/* Top-Center Event & Boss Alert Banners */}
-      <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 max-w-md w-full px-4">
-        {hud.banners.map((b) => (
+      <div className="pointer-events-none absolute top-2 left-1/2 z-10 flex w-[min(72vw,22rem)] -translate-x-1/2 flex-col items-center gap-1 px-1 sm:top-3 sm:w-full sm:max-w-md sm:gap-2 sm:px-4">
+        {hud.banners.slice(-1).map((b) => (
           <div
             key={b.id}
-            className={`w-full rounded-xl border px-4 py-2 text-center backdrop-blur-md ${
+            className={`w-full rounded-lg border px-2 py-1 text-center backdrop-blur-md sm:rounded-xl sm:px-4 sm:py-2 ${
               b.tone === 'DIVINE'
                 ? 'border-amber-300/80 bg-amber-950/85 text-amber-100'
                 : b.tone === 'EVIL'
@@ -642,14 +642,14 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
                     : 'border-cyan-500/50 bg-slate-950/80 text-slate-100'
             }`}
           >
-            <div className="font-display text-sm font-bold tracking-wide">{b.title}</div>
-            <div className="text-xs opacity-90">{b.subtitle}</div>
+            <div className="font-display text-[10px] font-bold tracking-wide sm:text-sm">{b.title}</div>
+            <div className="text-[9px] leading-tight opacity-90 sm:text-xs">{b.subtitle}</div>
           </div>
         ))}
       </div>
 
       {/* Top-Right Minimap & Match Controls */}
-      <div className="absolute top-3 right-3 flex flex-col items-end gap-2">
+      <div className="absolute top-2 right-2 flex flex-col items-end gap-1 sm:top-3 sm:right-3 sm:gap-2">
         <div className="flex items-center gap-2">
           <span className="rounded-lg border border-slate-700/70 bg-slate-950/80 px-2.5 py-1.5 text-xs font-mono-tabular text-slate-300">
             {launch.isMultiplayer ? `${wsStatus} · ${launch.roomCode}` : `WAVE ${hud.wave}`} · {hud.alivePlayers}H/{hud.aliveBots}B
@@ -680,7 +680,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
         </div>
 
         <div className="overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950/85 p-1.5 backdrop-blur-md">
-          <canvas ref={minimapRef} width={152} height={152} className="block rounded-lg" />
+          <canvas ref={minimapRef} width={152} height={152} className="block h-16 w-16 rounded-md sm:h-[152px] sm:w-[152px]" />
         </div>
 
         {/* Team Scores if Team Mode */}
@@ -698,7 +698,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
 
       {/* Aircraft Upgrade Drawer (Power, Speed, Armor) */}
       {showUpgradeDrawer && (
-        <div className="absolute top-16 right-44 z-20 w-72 rounded-xl border border-cyan-500/40 bg-slate-950/95 p-4 backdrop-blur-md shadow-xl">
+        <div className="absolute top-14 right-2 z-30 w-52 max-h-[65dvh] overflow-y-auto rounded-xl border border-cyan-500/40 bg-slate-950/95 p-2 sm:top-16 sm:right-44 sm:w-72 sm:p-4 backdrop-blur-md shadow-xl">
           <div className="flex items-center justify-between">
             <h3 className="font-display text-sm font-bold text-slate-100">Aircraft Upgrades</h3>
             <span className="font-mono-tabular text-xs text-cyan-300">{hud.upgradePts} pts</span>
@@ -742,14 +742,14 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
       )}
 
       {/* Bottom-Left Auto Controls (Auto Aim, Auto Evade, Auto Shoot — NO Auto Roam) + Virtual Joystick */}
-      <div className="absolute bottom-3 left-3 flex items-end gap-3">
+      <div className="absolute bottom-2 left-2 flex items-end gap-1.5 sm:bottom-3 sm:left-3 sm:gap-3">
         {/* Touch / Pointer Virtual Movement Joystick */}
         <div
           onPointerDown={handleJoystickMove}
           onPointerMove={handleJoystickMove}
           onPointerUp={stopJoystick}
           onPointerCancel={stopJoystick}
-          className="relative flex h-28 w-28 touch-none items-center justify-center rounded-full border border-slate-600/70 bg-slate-950/65 backdrop-blur-sm"
+          className="relative flex h-16 w-16 shrink-0 touch-none items-center justify-center rounded-full border border-slate-600/70 bg-slate-950/75 backdrop-blur-sm sm:h-28 sm:w-28"
         >
           <div className="h-10 w-10 rounded-full border border-cyan-400/70 bg-cyan-500/25" />
           <span className="pointer-events-none absolute bottom-1.5 text-[9px] font-mono-tabular text-slate-400">
@@ -757,7 +757,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
           </span>
         </div>
 
-        <div className="rounded-xl border border-slate-700/70 bg-slate-950/80 p-3 backdrop-blur-md w-64 space-y-2">
+        <div className="w-40 space-y-1 rounded-lg border border-slate-700/70 bg-slate-950/85 p-1.5 backdrop-blur-md sm:w-64 sm:space-y-2 sm:rounded-xl sm:p-3">
           <div className="flex items-center justify-between text-xs">
             <span className="text-slate-300 font-medium">Auto Aim ({autoSettings.aimAssistPercent}%)</span>
             <button
@@ -816,7 +816,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
       </div>
 
       {/* Bottom-Right Tactile Weapon & Utility Buttons (Desktop + Mobile Touch) */}
-      <div className="absolute bottom-3 right-3 flex flex-col items-end gap-2">
+      <div className="absolute bottom-2 right-2 flex flex-col items-end gap-1 sm:bottom-3 sm:right-3 sm:gap-2">
         {!launch.isMultiplayer && (
           <div className="flex items-center gap-1.5">
             <button
@@ -852,7 +852,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
             onPointerDown={() => (touchButtonsRef.current.boost = true)}
             onPointerUp={() => (touchButtonsRef.current.boost = false)}
             onPointerLeave={() => (touchButtonsRef.current.boost = false)}
-            className="flex h-12 w-20 flex-col items-center justify-center rounded-xl border border-slate-700 bg-slate-900/90 text-xs font-semibold text-sky-300 active:scale-95"
+            className="flex h-9 w-14 flex-col items-center justify-center rounded-lg sm:h-12 sm:w-20 sm:rounded-xl border border-slate-700 bg-slate-900/90 text-xs font-semibold text-sky-300 active:scale-95"
           >
             <Zap className="h-4 w-4" />
             <span>BOOST</span>
@@ -903,7 +903,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
             onPointerDown={() => (touchButtonsRef.current.fire = true)}
             onPointerUp={() => (touchButtonsRef.current.fire = false)}
             onPointerLeave={() => (touchButtonsRef.current.fire = false)}
-            className="col-span-2 flex h-14 flex-col items-center justify-center rounded-xl border border-rose-500 bg-rose-600/85 text-sm font-bold text-white shadow-lg active:scale-95"
+            className="col-span-2 flex h-10 flex-col items-center justify-center rounded-lg sm:h-14 sm:rounded-xl border border-rose-500 bg-rose-600/85 text-sm font-bold text-white shadow-lg active:scale-95"
           >
             <Crosshair className="h-4 w-4" />
             <span>FIRE [SPACE]</span>
