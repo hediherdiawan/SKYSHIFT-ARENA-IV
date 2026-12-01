@@ -80,6 +80,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
     autoAim: true,
     aimAssistPercent: 75,
     autoEvade: false,
+    autoHunt: false,
     autoShoot: false,
     shootIntensityPercent: 85,
   });
@@ -347,6 +348,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
         if (launch.isMultiplayer && wsRef.current && wsRef.current.readyState === WebSocket.OPEN && nowMs - lastWsSend >= 50) {
           lastWsSend = nowMs;
           const localPlane = sim.getHuman();
+          const resolvedCmd = sim.lastHumanResolvedCommand || manualCmd;
           wsRef.current.send(
             JSON.stringify({
               type: 'player_input',
@@ -356,8 +358,8 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
               vy: localPlane.vy,
               headingDeg: localPlane.headingDeg,
               boost: manualCmd.triggerBoost,
-              firePrimary: manualCmd.firePrimary && !autoRef.current.autoEvade,
-              fireMissile: manualCmd.fireMissile && !autoRef.current.autoEvade && canFireMissile(activeHuman, nowMs),
+              firePrimary: resolvedCmd.firePrimary,
+              fireMissile: resolvedCmd.fireMissile && canFireMissile(activeHuman, nowMs),
             })
           );
           // Sync local position with server if server respawned or pushed
@@ -796,15 +798,18 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
           />
 
           <div className="flex items-center justify-between text-xs pt-1">
-            <span className="text-slate-300 font-medium">Auto Evade (No Attack)</span>
+            <span className="text-slate-300 font-medium">Auto Evade + Hunting AI</span>
             <button
               type="button"
-              onClick={() => setAutoSettings((s) => ({ ...s, autoEvade: !s.autoEvade }))}
+              onClick={() => setAutoSettings((s) => {
+                const enabled = !(s.autoEvade && s.autoHunt);
+                return { ...s, autoEvade: enabled, autoHunt: enabled };
+              })}
               className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
-                autoSettings.autoEvade ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-400'
+                autoSettings.autoEvade && autoSettings.autoHunt ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-400'
               }`}
             >
-              {autoSettings.autoEvade ? 'ON' : 'OFF'}
+              {autoSettings.autoEvade && autoSettings.autoHunt ? 'ON' : 'OFF'}
             </button>
           </div>
 

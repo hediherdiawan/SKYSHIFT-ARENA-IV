@@ -139,7 +139,7 @@ export function computeEvadeVector(
 /**
  * Resolves human flight command following strict priority:
  * 1. DIVINE_OVERRIDE (3,000ms super-AI)
- * 2. AUTO_EVADE (evasion only; ALL attacks disabled)
+ * 2. AUTO EVADE + HUNT (threat-aware evasion, target selection and automatic combat)
  * 3. AUTO_AIM (0-100%) + AUTO_SHOOT (0-100%, respects 4s missile cooldown)
  * 4. MANUAL_CONTROL
  * (Auto Roam is completely removed)
@@ -192,7 +192,52 @@ export function resolvePlayerCommand(
     };
   }
 
-  // Priority 2: AUTO EVADE — dodges threats & obstacles; ALL attacking disabled
+  // Priority 2: AUTO EVADE + HUNT — evade incoming threats while actively hunting valid enemies.
+  if (auto.autoEvade && auto.autoHunt) {
+    const evade = computeEvadeVector(player, projectiles, obstacles, roomEvents, 1.0, timeSec);
+    const target = selectBestTarget(player, planes, roomEvents);
+    let moveX = evade.x;
+    let moveY = evade.y;
+    let aimX = evade.x;
+    let aimY = evade.y;
+    let firePrimary = false;
+    let fireMissile = false;
+    let triggerSpecial = false;
+
+    if (target) {
+      const lead = computeLeadDirection(player, target, 1380);
+      aimX = lead.x;
+      aimY = lead.y;
+      const dx = target.x - player.x;
+      const dy = target.y - player.y;
+      const dist = Math.hypot(dx, dy);
+      const radial = normalizeVec(dx, dy);
+      const strafeSign = Math.sin(timeSec * 1.35 + (player.id.charCodeAt(0) || 1)) >= 0 ? 1 : -1;
+      const strafe = { x: -radial.y * strafeSign, y: radial.x * strafeSign };
+      let tactical: { x: number; y: number };
+      if (dist > 620) tactical = normalizeVec(radial.x * 0.9 + strafe.x * 0.25, radial.y * 0.9 + strafe.y * 0.25);
+      else if (dist < 300) tactical = normalizeVec(-radial.x * 0.85 + strafe.x * 0.5, -radial.y * 0.85 + strafe.y * 0.5);
+      else tactical = normalizeVec(radial.x * 0.12 + strafe.x * 0.9, radial.y * 0.12 + strafe.y * 0.9);
+      const evadeWeight = evade.urgent ? 1.0 : 0.48;
+      const huntWeight = evade.urgent ? 0.12 : 0.82;
+      const blended = normalizeVec(evade.x * evadeWeight + tactical.x * huntWeight, evade.y * evadeWeight + tactical.y * huntWeight);
+      moveX = blended.x;
+      moveY = blended.y;
+      firePrimary = dist <= 1120;
+      fireMissile = dist <= 860 && canFireMissile(player, nowMs);
+      triggerSpecial = dist <= 620 && nowMs - player.lastSpecialFiredAt > 6500;
+    }
+    return {
+      moveX, moveY, aimX, aimY, hasAimInput: true,
+      firePrimary, fireMissile,
+      triggerBoost: manual.triggerBoost || evade.urgent || (!!target && Math.hypot(target.x-player.x,target.y-player.y) > 760),
+      triggerShield: manual.triggerShield || evade.urgent,
+      triggerSpecial: manual.triggerSpecial || triggerSpecial,
+      triggerTransform: manual.triggerTransform,
+    };
+  }
+
+  // Standalone AUTO EVADE fallback: avoid threats without attacking.
   if (auto.autoEvade) {
     const evade = computeEvadeVector(player, projectiles, obstacles, roomEvents, 1.0, timeSec);
     return {

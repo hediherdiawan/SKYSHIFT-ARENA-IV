@@ -5,7 +5,7 @@
   "description": "Realistic top-down aerial combat. Play solo or join multiplayer battles.",
   "start_url": "/SKYSHIFT-ARENA-IV/",
   "scope": "/SKYSHIFT-ARENA-IV/",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#060a12",
   "theme_color": "#07111f",
@@ -26,5 +26,9 @@
       "type": "image/jpeg",
       "purpose": "any"
     }
+  ],
+  "display_override": [
+    "fullscreen",
+    "standalone"
   ]
 }

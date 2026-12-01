@@ -177,3 +177,10 @@
   }
   .mobile-game-root .mobile-right-controls > div:last-child > button:nth-child(4) { font-size: 8px !important; }
 }
+
+
+/* Fullscreen installed-game mode: suppress browser zoom/selection gestures. */
+html, body, #root { height:100%; min-height:100dvh; overscroll-behavior:none; -webkit-text-size-adjust:100%; }
+.mobile-game-root, .mobile-game-root * { -webkit-user-select:none; user-select:none; }
+.mobile-game-root { touch-action:none; overscroll-behavior:none; }
+.mobile-game-root canvas, .mobile-game-root button, .mobile-game-root input { touch-action:none; }
