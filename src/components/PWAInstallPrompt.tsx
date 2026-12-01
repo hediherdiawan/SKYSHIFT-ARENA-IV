@@ -62,7 +62,7 @@ export function PWAInstallPrompt() {
 
   const canOfferInstall = !isInstalled && (Boolean(installEvent) || ios);
 
-  if (isInstalled || dismissed || (!canOfferInstall && isOnline)) return null;
+  if (dismissed || (isInstalled && isOnline) || (!canOfferInstall && isOnline)) return null;
 
   return (
     <div className="fixed bottom-4 left-4 right-4 z-[100] mx-auto flex max-w-xl items-center gap-3 rounded-xl border border-cyan-500/30 bg-slate-950/95 p-3 shadow-2xl shadow-black/50 backdrop-blur-xl"
