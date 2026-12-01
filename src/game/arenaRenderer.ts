@@ -178,7 +178,8 @@ export class ArenaRenderer {
     lockedTargetId: string | null,
     nowMs: number,
     dt: number,
-    enableAtmospheric: boolean
+    enableAtmospheric: boolean,
+    cameraZoom = 0.75
   ): void {
     this.ensureWeather(terrain);
 
@@ -186,9 +187,14 @@ export class ArenaRenderer {
     ctx.fillStyle = '#040811';
     ctx.fillRect(0, 0, viewW, viewH);
 
-    const camLeft = cameraX - viewW / 2;
-    const camTop = cameraY - viewH / 2;
-    ctx.translate(-camLeft, -camTop);
+    const zoom = Math.max(0.62, Math.min(0.9, cameraZoom));
+    const worldViewW = viewW / zoom;
+    const worldViewH = viewH / zoom;
+    const camLeft = cameraX - worldViewW / 2;
+    const camTop = cameraY - worldViewH / 2;
+    ctx.translate(viewW / 2, viewH / 2);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-cameraX, -cameraY);
 
     // 1. Cached normal-mapped Terrain Bitmap (never regenerated per frame)
     if (terrain.terrainCanvas) {
@@ -316,6 +322,36 @@ export class ArenaRenderer {
     }
 
     ctx.restore();
+
+    // Smart Combat Camera: edge arrows keep off-screen enemies discoverable without forcing radar use.
+    const offscreenEnemies = planes
+      .filter((p) => p.id !== humanId && p.alive)
+      .map((p) => ({ plane: p, dx: (p.x - cameraX) * zoom, dy: (p.y - cameraY) * zoom }))
+      .filter((v) => Math.abs(v.dx) > viewW / 2 - 28 || Math.abs(v.dy) > viewH / 2 - 28)
+      .sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy))
+      .slice(0, 8);
+
+    for (const entry of offscreenEnemies) {
+      const angle = Math.atan2(entry.dy, entry.dx);
+      const edgeX = Math.max(22, Math.min(viewW - 22, viewW / 2 + Math.cos(angle) * (viewW / 2 - 24)));
+      const edgeY = Math.max(22, Math.min(viewH - 22, viewH / 2 + Math.sin(angle) * (viewH / 2 - 24)));
+      const isBoss = entry.plane.id === roomEvents.activeMbgBossId || entry.plane.id === roomEvents.activeEvilBossId;
+      ctx.save();
+      ctx.translate(edgeX, edgeY);
+      ctx.rotate(angle);
+      ctx.globalAlpha = isBoss ? 1 : 0.78;
+      ctx.fillStyle = isBoss ? '#fbbf24' : '#fb5368';
+      ctx.shadowColor = ctx.fillStyle as string;
+      ctx.shadowBlur = isBoss ? 15 : 8;
+      ctx.beginPath();
+      ctx.moveTo(11, 0);
+      ctx.lineTo(-7, -6);
+      ctx.lineTo(-4, 0);
+      ctx.lineTo(-7, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
 
     // 12. Screen-Space Dynamic Weather Particles (Rain, Snow, Sandstorm, Embers, Spores)
     if (enableAtmospheric) {
