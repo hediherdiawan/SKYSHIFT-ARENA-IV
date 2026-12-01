@@ -168,7 +168,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
     const requestScreenWakeLock = async () => {
       if (disposed || requesting || document.visibilityState !== 'visible') return;
       const nav = navigator as Navigator & {
-        wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+        wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void>; addEventListener?: (type: 'release', listener: () => void) => void }> };
       };
       if (!nav.wakeLock) return;
       requesting = true;
