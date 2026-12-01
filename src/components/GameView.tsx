@@ -348,6 +348,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
         if (launch.isMultiplayer && wsRef.current && wsRef.current.readyState === WebSocket.OPEN && nowMs - lastWsSend >= 50) {
           lastWsSend = nowMs;
           const localPlane = sim.getHuman();
+          const resolvedCmd = sim.lastHumanResolvedCommand || manualCmd;
           wsRef.current.send(
             JSON.stringify({
               type: 'player_input',
@@ -357,8 +358,8 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
               vy: localPlane.vy,
               headingDeg: localPlane.headingDeg,
               boost: manualCmd.triggerBoost,
-              firePrimary: manualCmd.firePrimary && !autoRef.current.autoEvade,
-              fireMissile: manualCmd.fireMissile && !autoRef.current.autoEvade && canFireMissile(activeHuman, nowMs),
+              firePrimary: resolvedCmd.firePrimary,
+              fireMissile: resolvedCmd.fireMissile && canFireMissile(activeHuman, nowMs),
             })
           );
           // Sync local position with server if server respawned or pushed
