@@ -33,7 +33,7 @@ export function PWAInstallPrompt() {
       setShowIosHelp(false);
       setDismissed(true);
     };
-n    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('appinstalled', onInstalled);
     return () => {
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
