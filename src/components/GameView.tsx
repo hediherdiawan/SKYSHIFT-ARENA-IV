@@ -549,7 +549,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
       />
 
       {/* Top-Left Pilot Telemetry HUD: HP, Armor, Regen, Missile Cooldown */}
-      <div className="pointer-events-none absolute top-2 left-2 flex w-40 flex-col gap-1 sm:top-3 sm:left-3 sm:gap-2 sm:w-80">
+      <div className="mobile-hud pointer-events-none absolute top-2 left-2 flex w-40 flex-col gap-1 sm:top-3 sm:left-3 sm:gap-2 sm:w-80">
         <div className="pointer-events-auto rounded-lg border border-slate-700/70 bg-slate-950/85 p-1.5 sm:rounded-xl sm:p-3 backdrop-blur-md">
           <div className="flex items-center justify-between text-xs text-slate-300">
             <span className="font-display font-bold tracking-wide text-slate-100">{launch.callsign}</span>
@@ -632,7 +632,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
       </div>
 
       {/* Top-Center Event & Boss Alert Banners */}
-      <div className="pointer-events-none absolute top-16 left-1/2 z-10 flex w-[min(60vw,18rem)] -translate-x-1/2 flex-col items-center gap-1 px-1 sm:top-3 sm:w-full sm:max-w-md sm:gap-2 sm:px-4">
+      <div className="pointer-events-none mobile-event-banner absolute top-16 left-1/2 z-10 flex w-[min(60vw,18rem)] -translate-x-1/2 flex-col items-center gap-1 px-1 sm:top-3 sm:w-full sm:max-w-md sm:gap-2 sm:px-4">
         {hud.banners.slice(-1).map((b) => (
           <div
             key={b.id}
@@ -653,7 +653,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
       </div>
 
       {/* Top-Right Minimap & Match Controls */}
-      <div className="absolute top-2 right-2 flex flex-col items-end gap-1 sm:top-3 sm:right-3 sm:gap-2">
+      <div className="mobile-top-controls absolute top-2 right-2 flex flex-col items-end gap-1 sm:top-3 sm:right-3 sm:gap-2">
         <div className="flex items-center gap-1 sm:gap-2">
           <span className="rounded-lg border border-slate-700/70 bg-slate-950/80 px-1.5 py-1 text-[9px] font-mono-tabular text-slate-300 sm:px-2.5 sm:py-1.5 sm:text-xs">
             <span className="sm:hidden">{launch.isMultiplayer ? wsStatus.slice(0, 4) : `W${hud.wave}`} · {hud.alivePlayers}H/{hud.aliveBots}B</span>
@@ -663,7 +663,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
             type="button"
             onClick={() => setShowMinimap((v) => !v)}
             aria-label="Toggle minimap"
-            className="rounded-lg border border-slate-700 bg-slate-900/90 p-1.5 text-slate-200 hover:bg-slate-800 sm:hidden"
+            className="mobile-minimap-toggle rounded-lg border border-slate-700 bg-slate-900/90 p-1.5 text-slate-200 hover:bg-slate-800 sm:hidden"
           >
             <Radar className="h-4 w-4" />
           </button>
@@ -672,7 +672,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
             onClick={() => setShowUpgradeDrawer((v) => !v)}
             className="rounded-lg border border-cyan-500/50 bg-slate-900/90 px-2 py-1.5 text-[10px] font-semibold text-cyan-200 hover:bg-slate-800 whitespace-nowrap sm:px-3 sm:text-xs"
           >
-            <span className="sm:hidden">UP {hud.upgradePts}</span><span className="hidden sm:inline">Upgrades ({hud.upgradePts})</span>
+            <span className="mobile-upgrade-short">UP {hud.upgradePts}</span><span className="mobile-upgrade-long">Upgrades ({hud.upgradePts})</span>
           </button>
           <button
             type="button"
@@ -692,7 +692,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
           </button>
         </div>
 
-        <div className={`${showMinimap ? "block" : "hidden"} sm:block overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950/85 p-1.5 backdrop-blur-md`}>
+        <div className={`mobile-minimap ${showMinimap ? "mobile-open" : ""} ${showMinimap ? "block" : "hidden"} sm:block overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950/85 p-1.5 backdrop-blur-md`}>
           <canvas ref={minimapRef} width={152} height={152} className="block h-14 w-14 rounded-md sm:h-[152px] sm:w-[152px]" />
         </div>
 
@@ -755,7 +755,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
       )}
 
       {/* Bottom-Left Auto Controls (Auto Aim, Auto Evade, Auto Shoot — NO Auto Roam) + Virtual Joystick */}
-      <div className="absolute bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] left-2 flex items-end gap-1.5 sm:bottom-3 sm:left-3 sm:gap-3">
+      <div className="mobile-left-controls absolute bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] left-2 flex items-end gap-1.5 sm:bottom-3 sm:left-3 sm:gap-3">
         {/* Touch / Pointer Virtual Movement Joystick */}
         <div
           onPointerDown={handleJoystickMove}
@@ -770,10 +770,10 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
           </span>
         </div>
 
-        <button type="button" onClick={() => setShowAutoControls((v) => !v)} className="absolute -top-7 left-0 inline-flex items-center gap-1 rounded-md border border-cyan-500/40 bg-slate-950/90 px-2 py-1 text-[9px] font-bold text-cyan-200 sm:hidden">
+        <button type="button" onClick={() => setShowAutoControls((v) => !v)} className="mobile-auto-toggle absolute -top-7 left-0 inline-flex items-center gap-1 rounded-md border border-cyan-500/40 bg-slate-950/90 px-2 py-1 text-[9px] font-bold text-cyan-200 sm:hidden">
           <Bot className="h-3 w-3" /> AUTO {showAutoControls ? "−" : "+"}
         </button>
-        <div className={`${showAutoControls ? "absolute bottom-full left-0 mb-2 block w-52" : "hidden"} rounded-lg border border-slate-700/70 bg-slate-950/95 p-2 backdrop-blur-md sm:static sm:block sm:w-64 sm:space-y-2 sm:rounded-xl sm:p-3`}>
+        <div className={`mobile-auto-panel ${showAutoControls ? "mobile-open" : ""} ${showAutoControls ? "absolute bottom-full left-0 mb-2 block w-52" : "hidden"} rounded-lg border border-slate-700/70 bg-slate-950/95 p-2 backdrop-blur-md sm:static sm:block sm:w-64 sm:space-y-2 sm:rounded-xl sm:p-3`}>
           <div className="flex items-center justify-between text-xs">
             <span className="text-slate-300 font-medium">Auto Aim ({autoSettings.aimAssistPercent}%)</span>
             <button
@@ -832,9 +832,9 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
       </div>
 
       {/* Bottom-Right Tactile Weapon & Utility Buttons (Desktop + Mobile Touch) */}
-      <div className="absolute bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] right-2 flex flex-col items-end gap-1 sm:bottom-3 sm:right-3 sm:gap-2">
+      <div className="mobile-right-controls absolute bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] right-2 flex flex-col items-end gap-1 sm:bottom-3 sm:right-3 sm:gap-2">
         {!launch.isMultiplayer && (
-          <div className="hidden items-center gap-1.5 sm:flex">
+          <div className="mobile-debug-drops hidden items-center gap-1.5 sm:flex">
             <button
               type="button"
               onClick={() => simRef.current?.spawnSpecialDropForTest('DIVINE_DROP')}
