@@ -132,6 +132,7 @@
   .mobile-game-root .mobile-top-controls button svg { width: 15px !important; height: 15px !important; }
   .mobile-game-root .mobile-upgrade-short { display: inline !important; font-size: 9px !important; }
   .mobile-game-root .mobile-upgrade-long { display: none !important; }
+  .mobile-game-root .mobile-minimap-toggle { display: inline-flex !important; }
   .mobile-game-root .mobile-minimap { display: none !important; }
   .mobile-game-root .mobile-minimap.mobile-open { display: block !important; }
   .mobile-game-root .mobile-debug-drops { display: none !important; }
