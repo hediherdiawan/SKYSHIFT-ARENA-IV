@@ -1,4 +1,4 @@
-# SkyShift Arena III — Firestore Security Specification
+# SKYSHIFT ARENA IV — Firestore Security Specification
 
 ## Data Invariants
 1. A `UserProfile` document under `/users/{userId}` can only be read, created, updated, or deleted by the authenticated owner (`request.auth.uid == userId` with verified email).
