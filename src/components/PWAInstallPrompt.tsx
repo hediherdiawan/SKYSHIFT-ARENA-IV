@@ -42,10 +42,10 @@ export function PWAInstallPrompt() {
   }, []);
 
   useEffect(() => {
-    if (!installEvent || isInstalled || dismissed) return;
+    if ((!installEvent && !ios) || isInstalled || dismissed) return;
     const hide = window.setTimeout(() => setDismissed(true), 7000);
     return () => window.clearTimeout(hide);
-  }, [installEvent, isInstalled, dismissed]);
+  }, [installEvent, ios, isInstalled, dismissed]);
 
   const install = async () => {
     if (ios) {
