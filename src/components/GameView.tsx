@@ -810,7 +810,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
               }`}
             >
               {autoSettings.autoEvade && autoSettings.autoHunt ? 'ON' : 'OFF'}
-            </button>   </button>
+            </button>
           </div>
 
           <div className="flex items-center justify-between text-xs pt-1">
