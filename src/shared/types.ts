@@ -523,6 +523,7 @@ export interface AutoControlSettings {
   autoAim: boolean;
   aimAssistPercent: number; // 0..100
   autoEvade: boolean;
+  autoHunt: boolean;
   autoShoot: boolean;
   shootIntensityPercent: number; // 0..100
 }
