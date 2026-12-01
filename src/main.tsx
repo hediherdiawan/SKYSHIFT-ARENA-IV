@@ -14,7 +14,7 @@ createRoot(document.getElementById('root')!).render(
 // API, Firebase and WebSocket traffic always remain live.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' })
+    navigator.serviceWorker.register('/SKYSHIFT-ARENA-IV/sw.js', { scope: '/SKYSHIFT-ARENA-IV/' })
       .then((registration) => registration.update().catch(() => undefined))
       .catch((error) => console.error('SKYSHIFT ARENA IV service worker registration failed:', error));
   });
