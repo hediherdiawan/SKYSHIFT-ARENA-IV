@@ -273,11 +273,21 @@ export class ArenaRenderer {
         continue;
       }
       const lifeRatio = Math.max(0, p.life / p.maxLife);
+      const particleRadius = p.size * (0.5 + 0.7 * (1 - lifeRatio));
       ctx.globalAlpha = p.alpha * lifeRatio;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = Math.min(18, particleRadius * 2.4);
       ctx.fillStyle = p.color;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size * (0.5 + 0.7 * (1 - lifeRatio)), 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, particleRadius, 0, Math.PI * 2);
       ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(255,255,255,0.72)';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, Math.max(0.8, particleRadius * 0.32), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
     }
     ctx.globalAlpha = 1;
 
@@ -502,41 +512,120 @@ export class ArenaRenderer {
   }
 
   private drawProjectile(ctx: CanvasRenderingContext2D, proj: ProjectileEntity, nowMs: number): void {
+    const speed = Math.hypot(proj.vx, proj.vy);
+    const ang = Math.atan2(proj.vy, proj.vx);
+    const pulse = 0.88 + 0.12 * Math.sin(nowMs * 0.025 + proj.x * 0.01);
+    const isHeavy = proj.isMissile || proj.weaponType === 'BLACK_HOLE';
+    const trailLength = Math.min(isHeavy ? 76 : 48, (isHeavy ? 34 : 18) + speed * 0.025);
+
     ctx.save();
     ctx.translate(proj.x, proj.y);
-    const ang = Math.atan2(proj.vy, proj.vx);
     ctx.rotate(ang);
+    ctx.globalCompositeOperation = 'lighter';
 
     if (proj.weaponType === 'BLACK_HOLE') {
-      const pulse = 1 + 0.15 * Math.sin(nowMs * 0.02);
-      ctx.fillStyle = '#090514';
-      ctx.strokeStyle = '#c084fc';
-      ctx.lineWidth = 3;
+      const r = 17 * pulse;
+      const halo = ctx.createRadialGradient(0, 0, r * 0.25, 0, 0, r * 2.8);
+      halo.addColorStop(0, 'rgba(255,255,255,0.95)');
+      halo.addColorStop(0.18, 'rgba(192,132,252,0.9)');
+      halo.addColorStop(0.55, 'rgba(126,34,206,0.42)');
+      halo.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(0, 0, 18 * pulse, 0, Math.PI * 2);
+      ctx.arc(0, 0, r * 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#090514';
+      ctx.strokeStyle = '#e9d5ff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-    } else if (proj.isMissile) {
-      // Missile body + exhaust flame
-      ctx.fillStyle = '#fb923c';
+    } else {
+      // Directional volumetric trail with a hot white core and colored bloom.
+      const tail = ctx.createLinearGradient(-trailLength, 0, 5, 0);
+      tail.addColorStop(0, 'rgba(255,255,255,0)');
+      tail.addColorStop(0.24, proj.color + '18');
+      tail.addColorStop(0.68, proj.color + '88');
+      tail.addColorStop(0.92, proj.color);
+      tail.addColorStop(1, '#ffffff');
+      ctx.shadowColor = proj.color;
+      ctx.shadowBlur = isHeavy ? 28 : 19;
+      ctx.fillStyle = tail;
       ctx.beginPath();
-      ctx.moveTo(-14, 0);
-      ctx.lineTo(-7, -3.5);
-      ctx.lineTo(-7, 3.5);
+      ctx.moveTo(-trailLength, isHeavy ? -5 : -3);
+      ctx.quadraticCurveTo(-trailLength * 0.35, - (isHeavy ? 9 : 5), 7, - (isHeavy ? 3.5 : 1.8));
+      ctx.lineTo(7, isHeavy ? 3.5 : 1.8);
+      ctx.quadraticCurveTo(-trailLength * 0.35, isHeavy ? 9 : 5, -trailLength, isHeavy ? 5 : 3);
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = proj.weaponType === 'NUCLEAR_MISSILE' ? '#84cc16' : '#f8fafc';
+      if (proj.isMissile) {
+        // Hot exhaust plume, layered to give the missile depth and thrust.
+        const flame = ctx.createLinearGradient(-25, 0, 4, 0);
+        flame.addColorStop(0, 'rgba(255,80,20,0)');
+        flame.addColorStop(0.45, '#ff6b22');
+        flame.addColorStop(0.78, '#fff1a8');
+        flame.addColorStop(1, '#ffffff');
+        ctx.fillStyle = flame;
+        ctx.shadowBlur = 24;
+        ctx.beginPath();
+        ctx.moveTo(-25, 0);
+        ctx.quadraticCurveTo(-15, -8 * pulse, 1, -3.5);
+        ctx.lineTo(1, 3.5);
+        ctx.quadraticCurveTo(-15, 8 * pulse, -25, 0);
+        ctx.fill();
+
+        const body = ctx.createLinearGradient(0, -5, 0, 5);
+        body.addColorStop(0, '#ffffff');
+        body.addColorStop(0.28, '#dbeafe');
+        body.addColorStop(0.62, proj.color);
+        body.addColorStop(1, '#172554');
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.shadowBlur = 8;
+        ctx.fillStyle = body;
+        ctx.beginPath();
+        ctx.moveTo(-15, 0);
+        ctx.lineTo(-7, -4.8);
+        ctx.lineTo(12, -3.2);
+        ctx.lineTo(16, 0);
+        ctx.lineTo(12, 3.2);
+        ctx.lineTo(-7, 4.8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(4, -1.1, 7, 2.2);
+      } else {
+        // Plasma/energy bolt: luminous shaft, white centerline and a forward flare.
+        const shaft = ctx.createLinearGradient(0, -5, 0, 5);
+        shaft.addColorStop(0, 'rgba(255,255,255,0.18)');
+        shaft.addColorStop(0.25, proj.color);
+        shaft.addColorStop(0.5, '#ffffff');
+        shaft.addColorStop(0.72, proj.color);
+        shaft.addColorStop(1, 'rgba(255,255,255,0.12)');
+        ctx.fillStyle = shaft;
+        ctx.shadowBlur = 22;
+        ctx.beginPath();
+        ctx.roundRect(-11, -3.4, 23, 6.8, 3);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowBlur = 13;
+        ctx.fillRect(0, -1.1, 13, 2.2);
+      }
+
+      const flare = ctx.createRadialGradient(13, 0, 0, 13, 0, isHeavy ? 17 : 11);
+      flare.addColorStop(0, 'rgba(255,255,255,1)');
+      flare.addColorStop(0.22, proj.color);
+      flare.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = flare;
       ctx.beginPath();
-      ctx.roundRect(-8, -3, 18, 6, 2);
+      ctx.arc(13, 0, isHeavy ? 17 : 11, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = proj.color;
-      ctx.fillRect(4, -3, 5, 6);
-    } else {
-      ctx.fillStyle = proj.color;
-      ctx.shadowColor = proj.color;
-      ctx.shadowBlur = 8;
-      ctx.fillRect(-10, -2, 20, 4);
     }
     ctx.restore();
   }

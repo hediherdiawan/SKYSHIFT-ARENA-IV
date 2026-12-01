@@ -130,6 +130,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
   const terrainRef = useRef<TerrainBundle | null>(null);
   const rendererRef = useRef<ArenaRenderer | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
+  const wakeLockRef = useRef<{ release: () => Promise<void>; addEventListener?: (type: 'release', listener: () => void) => void } | null>(null);
 
   // Live Multiplayer snapshot state
   const mpStateRef = useRef<{
@@ -158,6 +159,62 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
     special: false,
   });
   const joystickMoveRef = useRef({ x: 0, y: 0, active: false });
+
+  // Keep the phone display awake while the match is open (supported browsers only).
+  useEffect(() => {
+    let disposed = false;
+    let requesting = false;
+
+    const requestScreenWakeLock = async () => {
+      if (disposed || requesting || document.visibilityState !== 'visible') return;
+      const nav = navigator as Navigator & {
+        wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void>; addEventListener?: (type: 'release', listener: () => void) => void }> };
+      };
+      if (!nav.wakeLock) return;
+      requesting = true;
+      try {
+        if (wakeLockRef.current) await wakeLockRef.current.release().catch(() => undefined);
+        const lock = await nav.wakeLock.request('screen');
+        if (disposed) {
+          await lock.release().catch(() => undefined);
+          return;
+        }
+        wakeLockRef.current = lock;
+        lock.addEventListener?.('release', () => {
+          if (wakeLockRef.current === lock) wakeLockRef.current = null;
+        });
+      } catch (error) {
+        console.warn('Screen Wake Lock unavailable:', error);
+      } finally {
+        requesting = false;
+      }
+    };
+
+    const releaseScreenWakeLock = () => {
+      const lock = wakeLockRef.current;
+      wakeLockRef.current = null;
+      if (lock) void lock.release().catch(() => undefined);
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') void requestScreenWakeLock();
+      else releaseScreenWakeLock();
+    };
+    const handleReturnToApp = () => {
+      if (document.visibilityState === 'visible') void requestScreenWakeLock();
+    };
+
+    void requestScreenWakeLock();
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('focus', handleReturnToApp);
+    window.addEventListener('pageshow', handleReturnToApp);
+    return () => {
+      disposed = true;
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('focus', handleReturnToApp);
+      window.removeEventListener('pageshow', handleReturnToApp);
+      releaseScreenWakeLock();
+    };
+  }, []);
 
   useEffect(() => {
     const terrain = generateArenaTerrain(launch.arenaId, launch.quality, 4219);

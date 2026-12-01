@@ -253,9 +253,8 @@ export class LocalBattleSimulation {
       this.spawnBot(i, terrain.obstacles);
     }
 
-    // Seed initial items including one MBG Tray nearby so players can experience it right away
+    // Seed one standard item; MBG Tray is intentionally a rare special drop.
     this.spawnRandomItem(Date.now());
-    this.spawnItemAt('MBG_TRAY', 'MBG_TRAY', 'Nampan MBG', WORLD_WIDTH * 0.5 + 420, WORLD_HEIGHT * 0.5 - 320, Date.now());
   }
 
   private spawnBot(idx: number, obstacles: ObstacleEntity[]): void {
@@ -376,7 +375,7 @@ export class LocalBattleSimulation {
       type = 'EVIL_DROP';
       category = 'EVIL';
       label = 'Cosmic Evil';
-    } else if (roll < 0.25) {
+    } else if (roll < 0.16) {
       type = 'MBG_TRAY';
       category = 'MBG_TRAY';
       label = 'Nampan MBG';
@@ -422,9 +421,10 @@ export class LocalBattleSimulation {
       this.lastItemSpawnAt = nowMs;
       this.spawnRandomItem(nowMs);
     }
-    if (nowMs - this.lastMbgCheckAt > 12500 && !this.roomEvents.activeMbgBossId) {
+    // Rare MBG Tray bonus: long interval, low roll chance, and one active tray maximum.
+    if (nowMs - this.lastMbgCheckAt > 30000 && !this.roomEvents.activeMbgBossId) {
       this.lastMbgCheckAt = nowMs;
-      if (!this.items.some((i) => i.type === 'MBG_TRAY')) {
+      if (!this.items.some((i) => i.type === 'MBG_TRAY') && Math.random() < 0.25) {
         const pos = findSafeSpawn(WORLD_WIDTH, WORLD_HEIGHT, [], this.terrain.obstacles);
         this.spawnItemAt('MBG_TRAY', 'MBG_TRAY', 'Nampan MBG', pos.x, pos.y, nowMs);
       }
