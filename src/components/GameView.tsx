@@ -439,8 +439,15 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
           }
         }
 
-        const camX = Math.max(canvas.width / 2, Math.min(WORLD_WIDTH - canvas.width / 2, activeHuman.x));
-        const camY = Math.max(canvas.height / 2, Math.min(WORLD_HEIGHT - canvas.height / 2, activeHuman.y));
+        // Smart camera follows a little ahead of the aircraft and widens during crowded fights.
+        const livingThreats = renderPlanes.filter((p) => p.id !== activeHuman.id && p.alive);
+        const nearbyThreats = livingThreats.filter((p) => Math.hypot(p.x - activeHuman.x, p.y - activeHuman.y) < 1050).length;
+        const hasBossThreat = livingThreats.some((p) => p.id === renderEvents.activeMbgBossId || p.id === renderEvents.activeEvilBossId);
+        const cameraZoom = Math.max(0.66, Math.min(0.75, 0.75 - Math.max(0, nearbyThreats - 2) * 0.012 - (hasBossThreat ? 0.025 : 0)));
+        const cameraLeadX = activeHuman.x + activeHuman.vx * 0.22;
+        const cameraLeadY = activeHuman.y + activeHuman.vy * 0.22;
+        const camX = Math.max(canvas.width / (2 * cameraZoom), Math.min(WORLD_WIDTH - canvas.width / (2 * cameraZoom), cameraLeadX));
+        const camY = Math.max(canvas.height / (2 * cameraZoom), Math.min(WORLD_HEIGHT - canvas.height / (2 * cameraZoom), cameraLeadY));
 
         const ctx = canvas.getContext('2d');
         if (ctx && terrainRef.current && rendererRef.current) {
@@ -463,7 +470,8 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
             lockedTarget ? lockedTarget.id : null,
             nowMs,
             dt,
-            launch.quality !== 'LOW'
+            launch.quality !== 'LOW',
+            cameraZoom
           );
 
           if (minimapRef.current) {
