@@ -663,7 +663,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
             type="button"
             onClick={() => setShowMinimap((v) => !v)}
             aria-label="Toggle minimap"
-            className="rounded-lg border border-slate-700 bg-slate-900/90 p-1.5 text-slate-200 hover:bg-slate-800 sm:hidden"
+            className="mobile-minimap-toggle rounded-lg border border-slate-700 bg-slate-900/90 p-1.5 text-slate-200 hover:bg-slate-800 sm:hidden"
           >
             <Radar className="h-4 w-4" />
           </button>
