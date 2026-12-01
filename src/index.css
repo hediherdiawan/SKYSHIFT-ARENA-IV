@@ -56,6 +56,9 @@
 
 /* Native-feeling touch behavior while a match is active. */
 .mobile-game-root {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
