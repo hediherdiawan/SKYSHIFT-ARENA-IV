@@ -5,6 +5,8 @@ import {
   Heart,
   LogOut,
   Radio,
+  Radar,
+  Bot,
   Rocket,
   Shield,
   Sparkles,
@@ -86,6 +88,8 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
 
   const [muted, setMuted] = useState(false);
   const [showUpgradeDrawer, setShowUpgradeDrawer] = useState(false);
+  const [showAutoControls, setShowAutoControls] = useState(false);
+  const [showMinimap, setShowMinimap] = useState(false);
   const [wsStatus, setWsStatus] = useState<'SOLO' | 'CONNECTING' | 'CONNECTED' | 'RECONNECTING'>(
     launch.isMultiplayer ? 'CONNECTING' : 'SOLO'
   );
@@ -523,7 +527,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
   });
 
   return (
-    <div className="relative h-[100dvh] w-screen overflow-hidden bg-slate-950 select-none">
+    <div className="mobile-game-root relative h-[100dvh] w-screen overflow-hidden bg-slate-950 select-none">
       {/* Main 60FPS Battlefield Canvas */}
       <canvas
         ref={canvasRef}
@@ -545,8 +549,8 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
       />
 
       {/* Top-Left Pilot Telemetry HUD: HP, Armor, Regen, Missile Cooldown */}
-      <div className="pointer-events-none absolute top-2 left-2 flex flex-col gap-1.5 w-48 sm:top-3 sm:left-3 sm:gap-2 sm:w-80">
-        <div className="pointer-events-auto rounded-lg border border-slate-700/70 bg-slate-950/85 p-2 sm:rounded-xl sm:p-3 backdrop-blur-md">
+      <div className="pointer-events-none absolute top-2 left-2 flex w-40 flex-col gap-1 sm:top-3 sm:left-3 sm:gap-2 sm:w-80">
+        <div className="pointer-events-auto rounded-lg border border-slate-700/70 bg-slate-950/85 p-1.5 sm:rounded-xl sm:p-3 backdrop-blur-md">
           <div className="flex items-center justify-between text-xs text-slate-300">
             <span className="font-display font-bold tracking-wide text-slate-100">{launch.callsign}</span>
             <span className="font-mono-tabular text-slate-400">
@@ -555,7 +559,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
           </div>
 
           {/* HP Bar */}
-          <div className="mt-2">
+          <div className="mt-1 sm:mt-2">
             <div className="flex items-center justify-between text-[11px]">
               <span className="flex items-center gap-1 font-medium text-emerald-300">
                 <Heart className="h-3.5 w-3.5" />
@@ -565,7 +569,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
                 {hud.isRegenHp ? 'REGEN ACTIVE' : hud.damageStage}
               </span>
             </div>
-            <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+            <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800 sm:h-2">
               <div
                 className={`h-full transition-all duration-100 ${
                   hud.damageStage === 'CRITICAL' ? 'bg-rose-500' : 'bg-emerald-400'
@@ -592,7 +596,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
           </div>
 
           {/* Missile 4s Cooldown + Score */}
-          <div className="mt-2.5 flex items-center justify-between border-t border-slate-800/80 pt-2 text-xs font-mono-tabular">
+          <div className="mt-1.5 flex items-center justify-between border-t border-slate-800/80 pt-1.5 text-[9px] font-mono-tabular sm:mt-2.5 sm:pt-2 sm:text-xs">
             <span className={missileReady ? 'text-amber-300 font-semibold' : 'text-rose-400'}>
               MISSILE: {missileReady ? 'READY' : `${(hud.missileCdMs / 1000).toFixed(1)}s`}
             </span>
@@ -628,7 +632,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
       </div>
 
       {/* Top-Center Event & Boss Alert Banners */}
-      <div className="pointer-events-none absolute top-2 left-1/2 z-10 flex w-[min(72vw,22rem)] -translate-x-1/2 flex-col items-center gap-1 px-1 sm:top-3 sm:w-full sm:max-w-md sm:gap-2 sm:px-4">
+      <div className="pointer-events-none absolute top-16 left-1/2 z-10 flex w-[min(60vw,18rem)] -translate-x-1/2 flex-col items-center gap-1 px-1 sm:top-3 sm:w-full sm:max-w-md sm:gap-2 sm:px-4">
         {hud.banners.slice(-1).map((b) => (
           <div
             key={b.id}
@@ -650,16 +654,25 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
 
       {/* Top-Right Minimap & Match Controls */}
       <div className="absolute top-2 right-2 flex flex-col items-end gap-1 sm:top-3 sm:right-3 sm:gap-2">
-        <div className="flex items-center gap-2">
-          <span className="rounded-lg border border-slate-700/70 bg-slate-950/80 px-2.5 py-1.5 text-xs font-mono-tabular text-slate-300">
-            {launch.isMultiplayer ? `${wsStatus} · ${launch.roomCode}` : `WAVE ${hud.wave}`} · {hud.alivePlayers}H/{hud.aliveBots}B
+        <div className="flex items-center gap-1 sm:gap-2">
+          <span className="rounded-lg border border-slate-700/70 bg-slate-950/80 px-1.5 py-1 text-[9px] font-mono-tabular text-slate-300 sm:px-2.5 sm:py-1.5 sm:text-xs">
+            <span className="sm:hidden">{launch.isMultiplayer ? wsStatus.slice(0, 4) : `W${hud.wave}`} · {hud.alivePlayers}H/{hud.aliveBots}B</span>
+            <span className="hidden sm:inline">{launch.isMultiplayer ? `${wsStatus} · ${launch.roomCode}` : `WAVE ${hud.wave}`} · {hud.alivePlayers}H/{hud.aliveBots}B</span>
           </span>
           <button
             type="button"
-            onClick={() => setShowUpgradeDrawer((v) => !v)}
-            className="rounded-lg border border-cyan-500/50 bg-slate-900/90 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-slate-800 whitespace-nowrap"
+            onClick={() => setShowMinimap((v) => !v)}
+            aria-label="Toggle minimap"
+            className="rounded-lg border border-slate-700 bg-slate-900/90 p-1.5 text-slate-200 hover:bg-slate-800 sm:hidden"
           >
-            Upgrades ({hud.upgradePts})
+            <Radar className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowUpgradeDrawer((v) => !v)}
+            className="rounded-lg border border-cyan-500/50 bg-slate-900/90 px-2 py-1.5 text-[10px] font-semibold text-cyan-200 hover:bg-slate-800 whitespace-nowrap sm:px-3 sm:text-xs"
+          >
+            <span className="sm:hidden">UP {hud.upgradePts}</span><span className="hidden sm:inline">Upgrades ({hud.upgradePts})</span>
           </button>
           <button
             type="button"
@@ -672,20 +685,20 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
           <button
             type="button"
             onClick={handleLeave}
-            className="flex items-center gap-1.5 rounded-lg border border-rose-500/50 bg-rose-950/80 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-900 whitespace-nowrap"
+            className="flex items-center gap-1 rounded-lg border border-rose-500/50 bg-rose-950/80 px-2 py-1.5 text-[10px] font-semibold text-rose-200 hover:bg-rose-900 whitespace-nowrap sm:gap-1.5 sm:px-3 sm:text-xs"
           >
             <LogOut className="h-3.5 w-3.5" />
-            Exit
+            <span className="hidden sm:inline">Exit</span>
           </button>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950/85 p-1.5 backdrop-blur-md">
-          <canvas ref={minimapRef} width={152} height={152} className="block h-16 w-16 rounded-md sm:h-[152px] sm:w-[152px]" />
+        <div className={`${showMinimap ? "block" : "hidden"} sm:block overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950/85 p-1.5 backdrop-blur-md`}>
+          <canvas ref={minimapRef} width={152} height={152} className="block h-14 w-14 rounded-md sm:h-[152px] sm:w-[152px]" />
         </div>
 
         {/* Team Scores if Team Mode */}
         {GAME_MODE_CATALOG[launch.modeId].isTeamBased && (
-          <div className="rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-[11px] font-mono-tabular space-y-1 w-40">
+          <div className="hidden sm:block rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-[11px] font-mono-tabular space-y-1 w-40">
             {([1, 2, 3, 4] as TeamId[]).map((t) => (
               <div key={t} className="flex items-center justify-between">
                 <span style={{ color: TEAM_META[t].hex }}>{TEAM_META[t].short}</span>
@@ -742,22 +755,25 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
       )}
 
       {/* Bottom-Left Auto Controls (Auto Aim, Auto Evade, Auto Shoot — NO Auto Roam) + Virtual Joystick */}
-      <div className="absolute bottom-2 left-2 flex items-end gap-1.5 sm:bottom-3 sm:left-3 sm:gap-3">
+      <div className="absolute bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] left-2 flex items-end gap-1.5 sm:bottom-3 sm:left-3 sm:gap-3">
         {/* Touch / Pointer Virtual Movement Joystick */}
         <div
           onPointerDown={handleJoystickMove}
           onPointerMove={handleJoystickMove}
           onPointerUp={stopJoystick}
           onPointerCancel={stopJoystick}
-          className="relative flex h-16 w-16 shrink-0 touch-none items-center justify-center rounded-full border border-slate-600/70 bg-slate-950/75 backdrop-blur-sm sm:h-28 sm:w-28"
+          className="relative flex h-[4.5rem] w-[4.5rem] shrink-0 touch-none items-center justify-center rounded-full border border-slate-600/70 bg-slate-950/75 backdrop-blur-sm sm:h-28 sm:w-28"
         >
-          <div className="h-10 w-10 rounded-full border border-cyan-400/70 bg-cyan-500/25" />
-          <span className="pointer-events-none absolute bottom-1.5 text-[9px] font-mono-tabular text-slate-400">
-            MOVE / WASD
+          <div className="h-7 w-7 rounded-full border border-cyan-400/70 bg-cyan-500/25 sm:h-10 sm:w-10" />
+          <span className="pointer-events-none absolute bottom-1.5 text-[8px] font-mono-tabular text-slate-400 sm:text-[9px]">
+            MOVE
           </span>
         </div>
 
-        <div className="w-40 space-y-1 rounded-lg border border-slate-700/70 bg-slate-950/85 p-1.5 backdrop-blur-md sm:w-64 sm:space-y-2 sm:rounded-xl sm:p-3">
+        <button type="button" onClick={() => setShowAutoControls((v) => !v)} className="absolute -top-7 left-0 inline-flex items-center gap-1 rounded-md border border-cyan-500/40 bg-slate-950/90 px-2 py-1 text-[9px] font-bold text-cyan-200 sm:hidden">
+          <Bot className="h-3 w-3" /> AUTO {showAutoControls ? "−" : "+"}
+        </button>
+        <div className={`${showAutoControls ? "absolute bottom-full left-0 mb-2 block w-52" : "hidden"} rounded-lg border border-slate-700/70 bg-slate-950/95 p-2 backdrop-blur-md sm:static sm:block sm:w-64 sm:space-y-2 sm:rounded-xl sm:p-3`}>
           <div className="flex items-center justify-between text-xs">
             <span className="text-slate-300 font-medium">Auto Aim ({autoSettings.aimAssistPercent}%)</span>
             <button
@@ -816,9 +832,9 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
       </div>
 
       {/* Bottom-Right Tactile Weapon & Utility Buttons (Desktop + Mobile Touch) */}
-      <div className="absolute bottom-2 right-2 flex flex-col items-end gap-1 sm:bottom-3 sm:right-3 sm:gap-2">
+      <div className="absolute bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] right-2 flex flex-col items-end gap-1 sm:bottom-3 sm:right-3 sm:gap-2">
         {!launch.isMultiplayer && (
-          <div className="flex items-center gap-1.5">
+          <div className="hidden items-center gap-1.5 sm:flex">
             <button
               type="button"
               onClick={() => simRef.current?.spawnSpecialDropForTest('DIVINE_DROP')}
@@ -846,13 +862,14 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
           </div>
         )}
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-1 sm:gap-2">
           <button
             type="button"
             onPointerDown={() => (touchButtonsRef.current.boost = true)}
             onPointerUp={() => (touchButtonsRef.current.boost = false)}
             onPointerLeave={() => (touchButtonsRef.current.boost = false)}
-            className="flex h-9 w-14 flex-col items-center justify-center rounded-lg sm:h-12 sm:w-20 sm:rounded-xl border border-slate-700 bg-slate-900/90 text-xs font-semibold text-sky-300 active:scale-95"
+            onPointerCancel={() => (touchButtonsRef.current.boost = false)}
+            className="flex h-10 w-14 flex-col items-center justify-center rounded-lg border border-slate-700 bg-slate-900/90 text-[10px] font-semibold text-sky-300 active:scale-95 sm:h-12 sm:w-20 sm:rounded-xl sm:text-xs"
           >
             <Zap className="h-4 w-4" />
             <span>BOOST</span>
@@ -863,6 +880,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
             onPointerDown={() => (touchButtonsRef.current.shield = true)}
             onPointerUp={() => (touchButtonsRef.current.shield = false)}
             onPointerLeave={() => (touchButtonsRef.current.shield = false)}
+            onPointerCancel={() => (touchButtonsRef.current.shield = false)}
             className="flex h-9 w-14 flex-col items-center justify-center rounded-lg border border-slate-700 bg-slate-900/90 text-[10px] font-semibold text-cyan-300 active:scale-95 sm:h-12 sm:w-20 sm:rounded-xl sm:text-xs"
           >
             <Shield className="h-4 w-4" />
@@ -874,6 +892,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
             onPointerDown={() => (touchButtonsRef.current.special = true)}
             onPointerUp={() => (touchButtonsRef.current.special = false)}
             onPointerLeave={() => (touchButtonsRef.current.special = false)}
+            onPointerCancel={() => (touchButtonsRef.current.special = false)}
             className="flex h-9 w-14 flex-col items-center justify-center rounded-lg border border-purple-500/50 bg-slate-900/90 text-[10px] font-semibold text-purple-300 active:scale-95 sm:h-12 sm:w-20 sm:rounded-xl sm:text-xs"
           >
             <Sparkles className="h-4 w-4" />
@@ -886,6 +905,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
             onPointerDown={() => (touchButtonsRef.current.missile = true)}
             onPointerUp={() => (touchButtonsRef.current.missile = false)}
             onPointerLeave={() => (touchButtonsRef.current.missile = false)}
+            onPointerCancel={() => (touchButtonsRef.current.missile = false)}
             className={`col-span-1 flex h-10 w-14 flex-col items-center justify-center rounded-lg border text-[10px] font-bold active:scale-95 sm:h-14 sm:w-20 sm:rounded-xl sm:text-xs ${
               missileReady
                 ? 'border-amber-400 bg-amber-500/20 text-amber-200'
@@ -903,10 +923,11 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
             onPointerDown={() => (touchButtonsRef.current.fire = true)}
             onPointerUp={() => (touchButtonsRef.current.fire = false)}
             onPointerLeave={() => (touchButtonsRef.current.fire = false)}
-            className="col-span-2 flex h-10 flex-col items-center justify-center rounded-lg sm:h-14 sm:rounded-xl border border-rose-500 bg-rose-600/85 text-sm font-bold text-white shadow-lg active:scale-95"
+            onPointerCancel={() => (touchButtonsRef.current.fire = false)}
+            className="col-span-2 flex h-11 flex-col items-center justify-center rounded-lg border border-rose-500 bg-rose-600/85 text-xs font-bold text-white shadow-lg active:scale-95 sm:h-14 sm:rounded-xl sm:text-sm"
           >
             <Crosshair className="h-4 w-4" />
-            <span>FIRE [SPACE]</span>
+            <span className="sm:hidden">FIRE</span><span className="hidden sm:inline">FIRE [SPACE]</span>
           </button>
         </div>
       </div>
