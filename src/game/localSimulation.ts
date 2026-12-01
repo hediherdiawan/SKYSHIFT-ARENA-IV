@@ -179,6 +179,7 @@ export function createPlaneEntity(params: {
 }
 
 export class LocalBattleSimulation {
+  lastHumanResolvedCommand: FlightCommand | null = null;
   readonly humanId = 'human_local';
   planes: PlaneEntity[] = [];
   projectiles: ProjectileEntity[] = [];
@@ -487,6 +488,7 @@ export class LocalBattleSimulation {
             nowMs
           );
 
+      if (plane.isHuman) this.lastHumanResolvedCommand = cmd;
       this.applyFlightAndCombat(plane, cmd, dt, nowMs);
     }
 
