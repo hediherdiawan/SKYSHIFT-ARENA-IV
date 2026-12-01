@@ -286,7 +286,7 @@ export default function App() {
           {/* Zone 1: Emblem & Brand Wordmark */}
           <div className="flex items-center gap-3 whitespace-nowrap shrink-0">
             <img
-              src="/src/assets/images/skyshift_emblem_icon_1796123452808.jpg"
+              src="/SKYSHIFT-ARENA-IV/src/assets/images/skyshift_emblem_icon_1796123452808.jpg"
               alt="SKYSHIFT ARENA IV emblem"
               referrerPolicy="no-referrer"
               className="h-9 w-9 rounded-lg object-cover border border-cyan-500/40"
