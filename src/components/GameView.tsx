@@ -863,7 +863,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
             onPointerDown={() => (touchButtonsRef.current.shield = true)}
             onPointerUp={() => (touchButtonsRef.current.shield = false)}
             onPointerLeave={() => (touchButtonsRef.current.shield = false)}
-            className="flex h-12 w-20 flex-col items-center justify-center rounded-xl border border-slate-700 bg-slate-900/90 text-xs font-semibold text-cyan-300 active:scale-95"
+            className="flex h-9 w-14 flex-col items-center justify-center rounded-lg border border-slate-700 bg-slate-900/90 text-[10px] font-semibold text-cyan-300 active:scale-95 sm:h-12 sm:w-20 sm:rounded-xl sm:text-xs"
           >
             <Shield className="h-4 w-4" />
             <span>SHIELD</span>
@@ -874,7 +874,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
             onPointerDown={() => (touchButtonsRef.current.special = true)}
             onPointerUp={() => (touchButtonsRef.current.special = false)}
             onPointerLeave={() => (touchButtonsRef.current.special = false)}
-            className="flex h-12 w-20 flex-col items-center justify-center rounded-xl border border-purple-500/50 bg-slate-900/90 text-xs font-semibold text-purple-300 active:scale-95"
+            className="flex h-9 w-14 flex-col items-center justify-center rounded-lg border border-purple-500/50 bg-slate-900/90 text-[10px] font-semibold text-purple-300 active:scale-95 sm:h-12 sm:w-20 sm:rounded-xl sm:text-xs"
           >
             <Sparkles className="h-4 w-4" />
             <span>SPECIAL</span>
@@ -886,7 +886,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
             onPointerDown={() => (touchButtonsRef.current.missile = true)}
             onPointerUp={() => (touchButtonsRef.current.missile = false)}
             onPointerLeave={() => (touchButtonsRef.current.missile = false)}
-            className={`col-span-1 flex h-14 w-20 flex-col items-center justify-center rounded-xl border text-xs font-bold active:scale-95 ${
+            className={`col-span-1 flex h-10 w-14 flex-col items-center justify-center rounded-lg border text-[10px] font-bold active:scale-95 sm:h-14 sm:w-20 sm:rounded-xl sm:text-xs ${
               missileReady
                 ? 'border-amber-400 bg-amber-500/20 text-amber-200'
                 : 'border-slate-800 bg-slate-950/90 text-slate-500'
