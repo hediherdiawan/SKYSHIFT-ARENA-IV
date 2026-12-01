@@ -1,0 +1,6 @@
+{
+  "name": "SkyShift Arena III",
+  "description": "Realistic 2D top-down aerial combat with procedural normal-mapped battlefields, regenerative armor & health, team warfare, dynamic multiplayer, and chaotic MBG Boss anomalies.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

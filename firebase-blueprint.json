@@ -1,0 +1,106 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Pilot profile, progression, hangar unlocks, upgrades, and difficulty tier.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID.", "maxLength": 128 },
+        "callsign": { "type": "string", "description": "Pilot callsign.", "minLength": 2, "maxLength": 24 },
+        "level": { "type": "integer", "description": "Pilot level." },
+        "xp": { "type": "integer", "description": "Total XP earned." },
+        "coins": { "type": "integer", "description": "Hangar currency." },
+        "highScore": { "type": "integer", "description": "Best score." },
+        "totalKills": { "type": "integer", "description": "Cumulative kills." },
+        "totalMatches": { "type": "integer", "description": "Matches completed." },
+        "selectedAircraftId": { "type": "string", "description": "Active aircraft ID.", "maxLength": 40 },
+        "unlockedAircraftIds": { "type": "array", "description": "Owned aircraft IDs." },
+        "unlockedDifficulty": { "type": "string", "enum": ["NORMAL", "HARD", "VERY_HARD", "HELL", "NIGHTMARE"] },
+        "selectedDifficulty": { "type": "string", "enum": ["NORMAL", "HARD", "VERY_HARD", "HELL", "NIGHTMARE"] },
+        "preferredTeam": { "type": "integer", "description": "Preferred team 0..4." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "callsign", "level", "xp", "coins", "highScore",
+        "totalKills", "totalMatches", "selectedAircraftId", "unlockedAircraftIds",
+        "unlockedDifficulty", "selectedDifficulty", "preferredTeam", "createdAt", "updatedAt"
+      ]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Immutable historical sortie record.",
+      "type": "object",
+      "properties": {
+        "modeId": { "type": "string", "maxLength": 40 },
+        "arenaId": { "type": "string", "maxLength": 40 },
+        "aircraftId": { "type": "string", "maxLength": 40 },
+        "team": { "type": "integer" },
+        "score": { "type": "integer" },
+        "kills": { "type": "integer" },
+        "deaths": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "victory": { "type": "boolean" },
+        "difficulty": { "type": "string", "enum": ["NORMAL", "HARD", "VERY_HARD", "HELL", "NIGHTMARE"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["modeId", "arenaId", "aircraftId", "team", "score", "kills", "deaths", "durationSeconds", "victory", "difficulty", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public ranked pilot leaderboard entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "callsign": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "aircraftId": { "type": "string", "maxLength": 40 },
+        "level": { "type": "integer" },
+        "highScore": { "type": "integer" },
+        "totalKills": { "type": "integer" },
+        "publicVisible": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "callsign", "aircraftId", "level", "highScore", "totalKills", "publicVisible", "createdAt", "updatedAt"]
+    },
+    "MultiplayerRoom": {
+      "title": "MultiplayerRoom",
+      "description": "Multiplayer room discovery metadata (frames travel via WebSocket).",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string", "pattern": "^[A-Z0-9]{6}$" },
+        "hostUserId": { "type": "string", "maxLength": 128 },
+        "hostCallsign": { "type": "string", "maxLength": 24 },
+        "arenaId": { "type": "string", "maxLength": 40 },
+        "modeId": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["WAITING", "ACTIVE", "ENDED"] },
+        "maxPlayers": { "type": "integer" },
+        "playerCount": { "type": "integer" },
+        "botCount": { "type": "integer" },
+        "normalizedDifficulty": { "type": "string", "enum": ["NORMAL", "HARD", "VERY_HARD", "HELL", "NIGHTMARE"] },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomCode", "hostUserId", "hostCallsign", "arenaId", "modeId", "status", "maxPlayers", "playerCount", "botCount", "normalizedDifficulty", "memberUids", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only pilot profile and difficulty progression."
+    },
+    "/users/{userId}/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchRecord" },
+      "description": "Owner-only immutable match history."
+    },
+    "/leaderboard/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Publicly readable ranked pilot leaderboard entries."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/MultiplayerRoom" },
+      "description": "Multiplayer room discovery metadata."
+    }
+  }
+}
