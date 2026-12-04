@@ -408,6 +408,7 @@ export class LocalBattleSimulation {
     serverPlayer: PlaneEntity,
     planes: PlaneEntity[],
     projectiles: ProjectileEntity[],
+    items: ItemDropEntity[],
     obstacles: ObstacleEntity[],
     events: RoomEventState,
     friendlyFire: boolean
@@ -433,8 +434,10 @@ export class LocalBattleSimulation {
     pilot.divineUntil = serverPlayer.divineUntil;
     pilot.isEvilBoss = serverPlayer.isEvilBoss;
     pilot.timeFreezeUntil = serverPlayer.timeFreezeUntil;
+    pilot.speedBoostUntil = serverPlayer.speedBoostUntil;
+    pilot.transformForm = serverPlayer.transformForm;
 
-    const command = resolvePlayerCommand(pilot, manual, auto, planes, projectiles, obstacles, events, nowMs, friendlyFire);
+    const command = resolvePlayerCommand(pilot, manual, auto, planes, projectiles, obstacles, events, nowMs, friendlyFire, items);
     this.lastHumanResolvedCommand = pilot.alive ? command : null;
     if (pilot.alive) {
       this.applyFlight(pilot, command, dt, nowMs, obstacles, false);
@@ -519,7 +522,8 @@ export class LocalBattleSimulation {
             this.terrain.obstacles,
             this.roomEvents,
             nowMs,
-            this.config.friendlyFire
+            this.config.friendlyFire,
+            this.items
           )
         : computeBotCommand(
             plane,

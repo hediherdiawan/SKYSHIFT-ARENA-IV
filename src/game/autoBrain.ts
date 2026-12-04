@@ -148,15 +148,13 @@ function closestDistance(x: number, y: number, dx: number, dy: number): number {
   return Math.hypot(x + dx * progress, y + dy * progress);
 }
 
-function computeRecoveryCommand(
+function getLocalThreats(
   player: PlaneEntity,
-  manual: FlightCommand,
   planes: PlaneEntity[],
   projectiles: ProjectileEntity[],
-  obstacles: ObstacleEntity[],
   events: RoomEventState,
   friendlyFire: boolean
-): FlightCommand {
+) {
   const enemies = planes.filter((plane) =>
     isValidTarget(plane, player, events, friendlyFire) &&
     Math.hypot(plane.x - player.x, plane.y - player.y) < 1800
@@ -167,6 +165,83 @@ function computeRecoveryCommand(
     const owner = planes.find((plane) => plane.id === shot.ownerId);
     return !owner || isValidTarget(owner, player, events, friendlyFire);
   });
+  return { enemies, incoming };
+}
+
+function selectPickupHeading(
+  player: PlaneEntity,
+  items: ItemDropEntity[],
+  obstacles: ObstacleEntity[],
+  { enemies, incoming }: ReturnType<typeof getLocalThreats>,
+  nowMs: number,
+  recovering: boolean
+): { x: number; y: number } | null {
+  const missingHp = 1 - player.hp / player.maxHp;
+  const missingArmor = 1 - player.armor / player.maxArmor;
+  const speed = getEffectiveStats(player).effectiveSpeed * (player.timeFreezeUntil > nowMs ? 0.25 : 1);
+  let best = null;
+  let bestScore = -Infinity;
+
+  for (const item of items) {
+    if (item.type === 'MBG_TRAY') continue;
+    const dx = item.x - player.x;
+    const dy = item.y - player.y;
+    const distance = Math.hypot(dx, dy);
+    const duration = distance / speed + 0.18;
+
+    if (distance > (recovering ? 680 : 820) || item.expiresAt - nowMs <= duration * 1000) continue;
+
+    let repairValue = 0;
+    switch (item.type) {
+      case 'HEALTH_REPAIR': repairValue = missingHp * 520; break;
+      case 'ARMOR_REPAIR': repairValue = missingArmor * 340; break;
+      case 'FULL_REPAIR': repairValue = missingHp * 530 + missingArmor * 360; break;
+      case 'REGENERATION_BOOST': repairValue = (missingHp + missingArmor) * 220; break;
+    }
+
+    const isRepair = item.type === 'HEALTH_REPAIR' || item.type === 'ARMOR_REPAIR' ||
+      item.type === 'FULL_REPAIR' || item.type === 'REGENERATION_BOOST';
+    if (recovering && repairValue <= 0) continue;
+    if (isRepair && repairValue < 65) continue;
+    if (obstacles.some((obstacle) => {
+      const x = player.x - obstacle.x;
+      const y = player.y - obstacle.y;
+      return closestDistance(x, y, dx, dy) < Math.min(Math.hypot(x, y), obstacle.radius + 35) - 0.01;
+    })) continue;
+    if (enemies.some((enemy) => {
+      const x = player.x - enemy.x;
+      const y = player.y - enemy.y;
+      const initial = Math.hypot(x, y);
+      const separation = closestDistance(x, y, dx - enemy.vx * duration, dy - enemy.vy * duration);
+      return recovering ? separation < Math.min(initial, 680) - 25 : separation < Math.min(initial, 320) - 20;
+    })) continue;
+    if (incoming.some((shot) => {
+      if (shot.targetId === player.id) return true;
+      const lookahead = Math.min(duration, 0.85);
+      return closestDistance(shot.x - player.x, shot.y - player.y,
+        (shot.vx - dx / duration) * lookahead, (shot.vy - dy / duration) * lookahead) < (shot.isMissile ? 150 : 75);
+    })) continue;
+
+    const rareValue = item.type === 'DIVINE_DROP' || item.type === 'EVIL_DROP' ? 240 : 0;
+    const score = repairValue + rareValue - distance;
+    if (score > bestScore) {
+      bestScore = score;
+      best = normalizeVec(dx, dy);
+    }
+  }
+
+  return best;
+}
+
+function computeRecoveryCommand(
+  player: PlaneEntity,
+  manual: FlightCommand,
+  obstacles: ObstacleEntity[],
+  threats: ReturnType<typeof getLocalThreats>,
+  items: ItemDropEntity[],
+  nowMs: number
+): FlightCommand {
+  const { enemies, incoming } = threats;
   const underPressure = enemies.some((enemy) => Math.hypot(enemy.x - player.x, enemy.y - player.y) < 1000) ||
     incoming.some((shot) => shot.targetId === player.id || closestDistance(
       shot.x - player.x, shot.y - player.y, shot.vx * 0.65, shot.vy * 0.65
@@ -178,11 +253,12 @@ function computeRecoveryCommand(
   const boost = manual.triggerBoost || underPressure;
   const travel = getEffectiveStats(player).effectiveSpeed * (boost && player.energy > 12 ? 1.48 : 1) * 0.7;
   const currentDirection = normalizeVec(player.vx, player.vy);
-  let best = holdPosition;
+  const pickup = urgent ? null : selectPickupHeading(player, items, obstacles, threats, nowMs, true);
+  let best = pickup ?? holdPosition;
   let bestRisk = Infinity;
 
   // Compare escape routes over a short horizon, including the current momentum.
-  for (const heading of recoveryHeadings) {
+  for (const heading of pickup ? [] : recoveryHeadings) {
     const holding = heading === holdPosition;
     const dx = heading.x * travel + player.vx * (holding ? 0.3 : 0.13);
     const dy = heading.y * travel + player.vy * (holding ? 0.3 : 0.13);
@@ -225,6 +301,7 @@ function computeRecoveryCommand(
     triggerSpecial: false,
     triggerTransform: manual.triggerTransform,
     isRecovering: true,
+    isCollecting: pickup !== null,
   };
 }
 
@@ -245,7 +322,8 @@ export function resolvePlayerCommand(
   obstacles: ObstacleEntity[],
   roomEvents: RoomEventState,
   nowMs: number,
-  friendlyFire = false
+  friendlyFire = false,
+  items: ItemDropEntity[] = []
 ): FlightCommand {
   const timeSec = nowMs / 1000;
   if (!player.alive || !(auto.autoEvade || auto.autoHunt)) {
@@ -292,8 +370,11 @@ export function resolvePlayerCommand(
     };
   }
 
-  if (recoveringPlayers.has(player)) {
-    return computeRecoveryCommand(player, manual, planes, projectiles, obstacles, roomEvents, friendlyFire);
+  const recovering = recoveringPlayers.has(player);
+  const threats = recovering || (player.alive && auto.autoEvade && items.length > 0)
+    ? getLocalThreats(player, planes, projectiles, roomEvents, friendlyFire) : null;
+  if (recovering && threats) {
+    return computeRecoveryCommand(player, manual, obstacles, threats, items, nowMs);
   }
 
   // AUTO EVADE + HUNT — evade incoming threats while actively hunting valid enemies.
@@ -331,10 +412,16 @@ export function resolvePlayerCommand(
       fireMissile = dist <= 860 && canFireMissile(player, nowMs);
       triggerSpecial = dist <= 620 && nowMs - player.lastSpecialFiredAt > 6500;
     }
+    const pickup = !evade.urgent && threats ? selectPickupHeading(player, items, obstacles, threats, nowMs, false) : null;
     return {
-      moveX, moveY, aimX, aimY, hasAimInput: true,
+      moveX: pickup?.x ?? moveX,
+      moveY: pickup?.y ?? moveY,
+      aimX: target ? aimX : pickup?.x ?? aimX,
+      aimY: target ? aimY : pickup?.y ?? aimY,
+      hasAimInput: true,
+      isCollecting: pickup !== null,
       firePrimary, fireMissile,
-      triggerBoost: manual.triggerBoost || evade.urgent || (!!target && Math.hypot(target.x-player.x,target.y-player.y) > 760),
+      triggerBoost: manual.triggerBoost || evade.urgent || (!pickup && !!target && Math.hypot(target.x - player.x, target.y - player.y) > 760),
       triggerShield: manual.triggerShield || evade.urgent,
       triggerSpecial: manual.triggerSpecial || triggerSpecial,
       triggerTransform: manual.triggerTransform,
@@ -344,11 +431,13 @@ export function resolvePlayerCommand(
   // Standalone AUTO EVADE fallback: avoid threats without attacking.
   if (auto.autoEvade) {
     const evade = computeEvadeVector(player, projectiles, obstacles, roomEvents, 1.0, timeSec);
+    const pickup = !evade.urgent && threats ? selectPickupHeading(player, items, obstacles, threats, nowMs, false) : null;
     return {
-      moveX: evade.x,
-      moveY: evade.y,
-      aimX: evade.x,
-      aimY: evade.y,
+      moveX: pickup?.x ?? evade.x,
+      moveY: pickup?.y ?? evade.y,
+      isCollecting: pickup !== null,
+      aimX: pickup?.x ?? evade.x,
+      aimY: pickup?.y ?? evade.y,
       hasAimInput: true,
       firePrimary: false,
       fireMissile: false,

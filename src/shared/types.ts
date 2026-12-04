@@ -530,6 +530,7 @@ export interface AutoControlSettings {
 
 export interface FlightCommand {
   isRecovering?: boolean;
+  isCollecting?: boolean;
   moveX: number;
   moveY: number;
   aimX: number;

@@ -290,6 +290,38 @@ describe('SKYSHIFT ARENA IV — Core Terrain, Rules & Combat Acceptance Suite', 
     expect(command().isRecovering).toBeUndefined();
   });
 
+  it('collects reachable drops in Auto and limits critical recovery to safe repair items', () => {
+    const now = 100_000;
+    const pilot = createPlaneEntity({ id: 'pilot', callsign: 'Pilot', aircraftId: 'GUNDAM_STRIKER', isHuman: true, team: 1, x: 1200, y: 1200 });
+    const enemy = createPlaneEntity({ id: 'enemy', callsign: 'Enemy', aircraftId: 'PINK_CAT', isHuman: false, team: 2, x: 1600, y: 1200 });
+    const manual: FlightCommand = {
+      moveX: 0, moveY: 0, aimX: 0, aimY: 0, hasAimInput: false,
+      firePrimary: false, fireMissile: false, triggerBoost: false,
+      triggerShield: false, triggerSpecial: false, triggerTransform: false,
+    };
+    const auto: AutoControlSettings = {
+      autoEvade: true, autoHunt: true, autoAim: false, autoShoot: false,
+      aimAssistPercent: 0, shootIntensityPercent: 0,
+    };
+    const drop: ItemDropEntity = {
+      id: 'speed', type: 'SPEED_BOOST', category: 'REGULAR', label: 'Speed boost',
+      x: 1000, y: 1200, vx: 0, vy: 0, radius: 16, spawnedAt: now, expiresAt: now + 5000,
+    };
+    const command = (items: ItemDropEntity[], settings = auto, planes = [pilot]) =>
+      resolvePlayerCommand(pilot, manual, settings, planes, [], [], emptyEvents(), now, false, items);
+
+    expect(command([drop])).toMatchObject({ isCollecting: true, moveX: -1, moveY: 0 });
+    expect(command([drop], { ...auto, autoEvade: false, autoHunt: false }).isCollecting).toBeUndefined();
+    expect(command([{ ...drop, type: 'MBG_TRAY' }, { ...drop, expiresAt: now + 10 }]).isCollecting).toBe(false);
+
+    pilot.hp = pilot.maxHp * 0.20;
+    const repair: ItemDropEntity = { ...drop, id: 'repair', type: 'HEALTH_REPAIR', y: 1400, x: 1200 };
+    expect(command([drop, repair])).toMatchObject({ isCollecting: true, isRecovering: true, moveX: 0, moveY: 1 });
+    expect(command([{ ...repair, x: 1500, y: 1200 }], auto, [pilot, enemy])).toMatchObject({
+      isCollecting: false, isRecovering: true, firePrimary: false,
+    });
+  });
+
   it('verifies Auto Roam is absent and Auto Evade disables all attacks', () => {
     const auto: AutoControlSettings = {
       autoAim: true,

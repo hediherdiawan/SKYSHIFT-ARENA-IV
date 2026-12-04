@@ -104,6 +104,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
     maxArmor: 85,
     energy: 100,
     isRecovering: false,
+    isCollecting: false,
     isRegenHp: false,
     isRegenArmor: false,
     damageStage: 'HEALTHY',
@@ -311,6 +312,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
               2600
             );
           } else if (msg.type === 'room_event') {
+            if (msg.kind === 'REGULAR_ITEM' && msg.entityId === launch.userId) audio.playSfx('PICKUP');
             if (msg.kind === 'DIVINE_STARTED') {
               audio.playSfx('DIVINE');
               audio.speakLine('DIVINE_POWER', 1.05, 1.08, 1000);
@@ -425,7 +427,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
         const renderEvents = mp ? mp.roomEvents : sim.roomEvents;
         const serverPlayer = mp?.players.find((player) => player.id === launch.userId);
         if (serverPlayer) {
-          sim.stepMultiplayer(manualCmd, autoRef.current, dt, nowMs, serverPlayer, renderPlanes, renderProjectiles, roomObstacles, renderEvents, roomFriendlyFire);
+          sim.stepMultiplayer(manualCmd, autoRef.current, dt, nowMs, serverPlayer, renderPlanes, renderProjectiles, renderItems, roomObstacles, renderEvents, roomFriendlyFire);
         }
         const activeHuman = serverPlayer || sim.getHuman();
 
@@ -502,6 +504,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
             armor: Math.round(activeHuman.armor),
             maxArmor: Math.round(activeHuman.maxArmor),
             energy: Math.round(sim.getHuman().energy),
+            isCollecting: activeHuman.alive && !!sim.lastHumanResolvedCommand?.isCollecting,
             isRecovering: activeHuman.alive && !!sim.lastHumanResolvedCommand?.isRecovering,
             isRegenHp: activeHuman.isRegeneratingHp,
             isRegenArmor: activeHuman.isRegeneratingArmor,
@@ -645,7 +648,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
                 HP {hud.hp}/{hud.maxHp}
               </span>
               <span className="font-mono-tabular text-[10px] text-emerald-400">
-                {hud.isRecovering ? 'AUTO RECOVERY' : hud.isRegenHp ? 'REGEN ACTIVE' : hud.damageStage}
+                {hud.isCollecting ? 'AUTO PICKUP' : hud.isRecovering ? 'AUTO RECOVERY' : hud.isRegenHp ? 'REGEN ACTIVE' : hud.damageStage}
               </span>
             </div>
             <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800 sm:h-2">

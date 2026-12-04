@@ -1,8 +1,8 @@
 /* SKYSHIFT ARENA IV PWA service worker for GitHub Pages project path. */
 const BASE = '/SKYSHIFT-ARENA-IV/';
 const CACHE_PREFIX = 'skyshift-arena-iv';
-const SHELL_CACHE = `${CACHE_PREFIX}-shell-v4`;
-const RUNTIME_CACHE = `${CACHE_PREFIX}-runtime-v4`;
+const SHELL_CACHE = `${CACHE_PREFIX}-shell-v5`;
+const RUNTIME_CACHE = `${CACHE_PREFIX}-runtime-v5`;
 const APP_SHELL = [BASE, BASE + 'index.html', BASE + 'manifest.webmanifest', BASE + 'pwa-icon.svg'];
 
 self.addEventListener('install', (event) => {
