@@ -932,6 +932,7 @@ export async function createAppServer(attachVite = false) {
             hostUserId: room.hostUserId,
             normalizedDifficulty: room.normalizedDifficulty,
             obstacles: room.obstacles,
+            friendlyFire: room.botConfig.friendlyFire,
             player: joinRes.player,
             evictedBotIds: joinRes.evictedBotIds,
             serverTime: nowMs,

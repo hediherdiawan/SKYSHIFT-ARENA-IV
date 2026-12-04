@@ -1,4 +1,4 @@
-import { canFireMissile, isValidTarget } from '../shared/rulesEngine.ts';
+import { canFireMissile, computeDamageStage, getEffectiveStats, isValidTarget } from '../shared/rulesEngine.ts';
 import {
   AutoControlSettings,
   DIFFICULTY_CONFIGS,
@@ -136,12 +136,104 @@ export function computeEvadeVector(
   return { x: out.x, y: out.y, urgent };
 }
 
+const recoveringPlayers = new WeakSet<PlaneEntity>();
+const holdPosition = { x: 0, y: 0 };
+const recoveryHeadings = Array.from({ length: 16 }, (_, index) => {
+  const angle = (index * Math.PI) / 8;
+  return { x: Math.cos(angle), y: Math.sin(angle) };
+}).concat(holdPosition);
+
+function closestDistance(x: number, y: number, dx: number, dy: number): number {
+  const progress = Math.max(0, Math.min(1, -(x * dx + y * dy) / Math.max(1, dx * dx + dy * dy)));
+  return Math.hypot(x + dx * progress, y + dy * progress);
+}
+
+function computeRecoveryCommand(
+  player: PlaneEntity,
+  manual: FlightCommand,
+  planes: PlaneEntity[],
+  projectiles: ProjectileEntity[],
+  obstacles: ObstacleEntity[],
+  events: RoomEventState,
+  friendlyFire: boolean
+): FlightCommand {
+  const enemies = planes.filter((plane) =>
+    isValidTarget(plane, player, events, friendlyFire) &&
+    Math.hypot(plane.x - player.x, plane.y - player.y) < 1800
+  );
+  const incoming = projectiles.filter((shot) => {
+    if (shot.ownerId === player.id || shot.ownerIsMbgBoss ||
+        Math.hypot(shot.x - player.x, shot.y - player.y) >= 1500) return false;
+    const owner = planes.find((plane) => plane.id === shot.ownerId);
+    return !owner || isValidTarget(owner, player, events, friendlyFire);
+  });
+  const underPressure = enemies.some((enemy) => Math.hypot(enemy.x - player.x, enemy.y - player.y) < 1000) ||
+    incoming.some((shot) => shot.targetId === player.id || closestDistance(
+      shot.x - player.x, shot.y - player.y, shot.vx * 0.65, shot.vy * 0.65
+    ) < 100);
+  const urgent = incoming.some((shot) => closestDistance(
+    shot.x - player.x, shot.y - player.y, (shot.vx - player.vx) * 0.25, (shot.vy - player.vy) * 0.25
+  ) < 85);
+
+  const boost = manual.triggerBoost || underPressure;
+  const travel = getEffectiveStats(player).effectiveSpeed * (boost && player.energy > 12 ? 1.48 : 1) * 0.7;
+  const currentDirection = normalizeVec(player.vx, player.vy);
+  let best = holdPosition;
+  let bestRisk = Infinity;
+
+  // Compare escape routes over a short horizon, including the current momentum.
+  for (const heading of recoveryHeadings) {
+    const holding = heading === holdPosition;
+    const dx = heading.x * travel + player.vx * (holding ? 0.3 : 0.13);
+    const dy = heading.y * travel + player.vy * (holding ? 0.3 : 0.13);
+    const x = player.x + dx;
+    const y = player.y + dy;
+    const margin = Math.min(x, WORLD_WIDTH - x, y, WORLD_HEIGHT - y);
+    let risk = 3 * Math.max(0, 145 - margin) + (holding ? (underPressure ? 120 : -75) : 0);
+    risk -= 12 * (heading.x * currentDirection.x + heading.y * currentDirection.y);
+
+    for (const obstacle of obstacles) {
+      const clearance = closestDistance(player.x - obstacle.x, player.y - obstacle.y, dx, dy) - obstacle.radius;
+      const endClearance = Math.hypot(x - obstacle.x, y - obstacle.y) - obstacle.radius;
+      risk += 2 * Math.max(0, 70 - clearance) + 4 * Math.max(0, 70 - endClearance);
+    }
+    for (const enemy of enemies) {
+      const distance = Math.hypot(x - enemy.x - enemy.vx * 0.35, y - enemy.y - enemy.vy * 0.35);
+      risk += Math.max(0, 1350 - distance) * 0.32;
+    }
+    for (const shot of incoming) {
+      const clearance = closestDistance(shot.x - player.x, shot.y - player.y, shot.vx * 0.7 - dx, shot.vy * 0.7 - dy);
+      risk += Math.max(0, (shot.isMissile ? 210 : 105) - clearance) * 4;
+    }
+
+    if (risk < bestRisk) {
+      bestRisk = risk;
+      best = heading;
+    }
+  }
+
+  return {
+    moveX: best.x,
+    moveY: best.y,
+    aimX: best.x,
+    aimY: best.y,
+    hasAimInput: best !== holdPosition,
+    firePrimary: false,
+    fireMissile: false,
+    triggerBoost: manual.triggerBoost || (underPressure && best !== holdPosition),
+    triggerShield: manual.triggerShield || urgent,
+    triggerSpecial: false,
+    triggerTransform: manual.triggerTransform,
+    isRecovering: true,
+  };
+}
+
 /**
  * Resolves human flight command following strict priority:
  * 1. DIVINE_OVERRIDE (3,000ms super-AI)
- * 2. AUTO EVADE + HUNT (threat-aware evasion, target selection and automatic combat)
- * 3. AUTO_AIM (0-100%) + AUTO_SHOOT (0-100%, respects 4s missile cooldown)
- * 4. MANUAL_CONTROL
+ * 2. AUTO RECOVERY (disengage at critical HP and rearm before hunting again)
+ * 3. AUTO EVADE + HUNT
+ * 4. AUTO_AIM + AUTO_SHOOT + MANUAL_CONTROL
  * (Auto Roam is completely removed)
  */
 export function resolvePlayerCommand(
@@ -152,9 +244,17 @@ export function resolvePlayerCommand(
   projectiles: ProjectileEntity[],
   obstacles: ObstacleEntity[],
   roomEvents: RoomEventState,
-  nowMs: number
+  nowMs: number,
+  friendlyFire = false
 ): FlightCommand {
   const timeSec = nowMs / 1000;
+  if (!player.alive || !(auto.autoEvade || auto.autoHunt)) {
+    recoveringPlayers.delete(player);
+  } else if (computeDamageStage(player.hp, player.maxHp) === 'CRITICAL') {
+    recoveringPlayers.add(player);
+  } else if (player.hp >= player.maxHp * 0.7 && player.armor >= player.maxArmor * 0.5) {
+    recoveringPlayers.delete(player);
+  }
 
   // Priority 1: DIVINE POWER (3,000 ms) — Super-AI maneuvers, threat targeting, max Auto Aim & Shoot
   if (player.divineUntil > nowMs) {
@@ -192,7 +292,11 @@ export function resolvePlayerCommand(
     };
   }
 
-  // Priority 2: AUTO EVADE + HUNT — evade incoming threats while actively hunting valid enemies.
+  if (recoveringPlayers.has(player)) {
+    return computeRecoveryCommand(player, manual, planes, projectiles, obstacles, roomEvents, friendlyFire);
+  }
+
+  // AUTO EVADE + HUNT — evade incoming threats while actively hunting valid enemies.
   if (auto.autoEvade && auto.autoHunt) {
     const evade = computeEvadeVector(player, projectiles, obstacles, roomEvents, 1.0, timeSec);
     const target = selectBestTarget(player, planes, roomEvents);

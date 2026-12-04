@@ -36,6 +36,7 @@ import {
   GraphicsQuality,
   ItemDropEntity,
   MISSILE_COOLDOWN_MS,
+  ObstacleEntity,
   PlaneEntity,
   ProjectileEntity,
   RoomEventState,
@@ -102,6 +103,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
     armor: 85,
     maxArmor: 85,
     energy: 100,
+    isRecovering: false,
     isRegenHp: false,
     isRegenArmor: false,
     damageStage: 'HEALTHY',
@@ -233,7 +235,8 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
         friendlyFire: launch.friendlyFire,
       },
       terrain,
-      audio
+      audio,
+      launch.isMultiplayer ? launch.userId : undefined
     );
     simRef.current = sim;
     audio.startMusic();
@@ -249,6 +252,8 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
     // WebSocket Multiplayer connection + automatic reconnect
     let reconnectTimer: number | null = null;
     let closedByUser = false;
+    let roomObstacles: ObstacleEntity[] = [];
+    let roomFriendlyFire = launch.friendlyFire;
 
     const connectWs = () => {
       if (!launch.isMultiplayer || closedByUser) return;
@@ -279,6 +284,16 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
         try {
           const msg = JSON.parse(ev.data as string);
           if (msg.type === 'room_joined') {
+            roomObstacles = msg.obstacles || [];
+            roomFriendlyFire = msg.friendlyFire ?? launch.friendlyFire;
+            mpStateRef.current = null;
+            if (msg.player) {
+              const pilot = sim.getHuman();
+              pilot.x = msg.player.x;
+              pilot.y = msg.player.y;
+              pilot.vx = msg.player.vx;
+              pilot.vy = msg.player.vy;
+            }
             if (msg.arenaId && msg.arenaId !== terrainRef.current?.arenaId) {
               terrainRef.current = generateArenaTerrain(msg.arenaId, launch.quality, 4219);
             }
@@ -310,10 +325,20 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
               sim.pushBanner('PERINGATAN! NAMPAN MBG TERDETEKSI!', `${msg.callsign} is MBG Bot Boss (4.0s)! Bots fight Boss!`, 'MBG', 4000);
             }
           } else if (msg.type === 'room_snapshot') {
+            const projectiles: ProjectileEntity[] = msg.projectiles || [];
+            const previous = mpStateRef.current;
+            if (previous) {
+              const fired = projectiles.find((shot) => shot.ownerId === launch.userId &&
+                !previous.projectiles.some((prior) => prior.id === shot.id));
+              if (fired) {
+                audio.playSfx(fired.isMissile ? 'MISSILE' : fired.weaponType === 'LASER' ? 'LASER' :
+                  fired.weaponType === 'PLASMA_CANNON' ? 'PLASMA' : 'GUN');
+              }
+            }
             mpStateRef.current = {
               players: msg.players || [],
               bots: msg.bots || [],
-              projectiles: msg.projectiles || [],
+              projectiles,
               items: msg.items || [],
               roomEvents: msg.roomEvents || sim.roomEvents,
               teamScores: msg.teamScores || sim.teamScores,
@@ -390,7 +415,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
           triggerTransform: keys.has('KeyR'),
         };
 
-        sim.step(manualCmd, autoRef.current, dt, nowMs);
+        if (!launch.isMultiplayer) sim.step(manualCmd, autoRef.current, dt, nowMs);
 
         // Select rendered entities (authoritative multiplayer snapshot if connected, else solo sim)
         const mp = launch.isMultiplayer ? mpStateRef.current : null;
@@ -398,45 +423,28 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
         const renderProjectiles = mp ? mp.projectiles : sim.projectiles;
         const renderItems = mp ? mp.items : sim.items;
         const renderEvents = mp ? mp.roomEvents : sim.roomEvents;
-        const activeHumanId = launch.isMultiplayer ? launch.userId : sim.humanId;
-        const activeHuman = renderPlanes.find((p) => p.id === activeHumanId) || sim.getHuman();
+        const serverPlayer = mp?.players.find((player) => player.id === launch.userId);
+        if (serverPlayer) {
+          sim.stepMultiplayer(manualCmd, autoRef.current, dt, nowMs, serverPlayer, renderPlanes, renderProjectiles, roomObstacles, renderEvents, roomFriendlyFire);
+        }
+        const activeHuman = serverPlayer || sim.getHuman();
 
-        // Send local player control state to multiplayer WebSocket server at 20Hz
-        if (launch.isMultiplayer && wsRef.current && wsRef.current.readyState === WebSocket.OPEN && nowMs - lastWsSend >= 50) {
+        // Send local player movement and resolved weapon controls at 20 Hz.
+        const resolvedCmd = sim.lastHumanResolvedCommand;
+        if (serverPlayer && resolvedCmd && wsRef.current?.readyState === WebSocket.OPEN && nowMs - lastWsSend >= 50) {
           lastWsSend = nowMs;
           const localPlane = sim.getHuman();
-          const resolvedCmd = sim.lastHumanResolvedCommand || manualCmd;
-          wsRef.current.send(
-            JSON.stringify({
-              type: 'player_input',
-              x: localPlane.x,
-              y: localPlane.y,
-              vx: localPlane.vx,
-              vy: localPlane.vy,
-              headingDeg: localPlane.headingDeg,
-              boost: manualCmd.triggerBoost,
-              firePrimary: resolvedCmd.firePrimary,
-              fireMissile: resolvedCmd.fireMissile && canFireMissile(activeHuman, nowMs),
-            })
-          );
-          // Sync local position with server if server respawned or pushed
-          if (mp) {
-            const srvSelf = mp.players.find((p) => p.id === launch.userId);
-            if (srvSelf) {
-              localPlane.hp = srvSelf.hp;
-              localPlane.maxHp = srvSelf.maxHp;
-              localPlane.armor = srvSelf.armor;
-              localPlane.maxArmor = srvSelf.maxArmor;
-              localPlane.score = srvSelf.score;
-              localPlane.kills = srvSelf.kills;
-              localPlane.deaths = srvSelf.deaths;
-              localPlane.lastMissileFiredAt = srvSelf.lastMissileFiredAt;
-              localPlane.divineUntil = srvSelf.divineUntil;
-              localPlane.evilBossUntil = srvSelf.evilBossUntil;
-              localPlane.isEvilBoss = srvSelf.isEvilBoss;
-              localPlane.alive = srvSelf.alive;
-            }
-          }
+          wsRef.current.send(JSON.stringify({
+            type: 'player_input',
+            x: localPlane.x,
+            y: localPlane.y,
+            vx: localPlane.vx,
+            vy: localPlane.vy,
+            headingDeg: localPlane.headingDeg,
+            boost: localPlane.boostActiveUntil > nowMs,
+            firePrimary: resolvedCmd.firePrimary,
+            fireMissile: resolvedCmd.fireMissile && canFireMissile(activeHuman, nowMs),
+          }));
         }
 
         // Smart camera follows a little ahead of the aircraft and widens during crowded fights.
@@ -493,7 +501,8 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
             maxHp: Math.round(activeHuman.maxHp),
             armor: Math.round(activeHuman.armor),
             maxArmor: Math.round(activeHuman.maxArmor),
-            energy: Math.round(activeHuman.energy),
+            energy: Math.round(sim.getHuman().energy),
+            isRecovering: activeHuman.alive && !!sim.lastHumanResolvedCommand?.isRecovering,
             isRegenHp: activeHuman.isRegeneratingHp,
             isRegenArmor: activeHuman.isRegeneratingArmor,
             damageStage: activeHuman.damageStage,
@@ -539,10 +548,13 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
   const handleUpgrade = (stat: 'POWER' | 'SPEED' | 'ARMOR') => {
     const sim = simRef.current;
     if (!sim) return;
-    const res = sim.applyUpgrade(stat);
-    if (res.upgraded && launch.isMultiplayer && wsRef.current?.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify({ type: 'upgrade_stat', stat }));
+    if (launch.isMultiplayer) {
+      if (wsRef.current?.readyState === WebSocket.OPEN) {
+        wsRef.current.send(JSON.stringify({ type: 'upgrade_stat', stat }));
+      }
+      return;
     }
+    sim.applyUpgrade(stat);
   };
 
   const handleMuteToggle = () => {
@@ -633,7 +645,7 @@ export const GameView: React.FC<GameViewProps> = ({ launch, audio, onExitMatch }
                 HP {hud.hp}/{hud.maxHp}
               </span>
               <span className="font-mono-tabular text-[10px] text-emerald-400">
-                {hud.isRegenHp ? 'REGEN ACTIVE' : hud.damageStage}
+                {hud.isRecovering ? 'AUTO RECOVERY' : hud.isRegenHp ? 'REGEN ACTIVE' : hud.damageStage}
               </span>
             </div>
             <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800 sm:h-2">

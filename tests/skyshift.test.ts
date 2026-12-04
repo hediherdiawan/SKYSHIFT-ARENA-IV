@@ -249,6 +249,47 @@ describe('SKYSHIFT ARENA IV — Core Terrain, Rules & Combat Acceptance Suite', 
     expect(events.activeMbgBossId).toBeNull();
   });
 
+  it('retreats at critical HP and waits for both health and armor before re-engaging', () => {
+    const pilot = createPlaneEntity({ id: 'pilot', callsign: 'Pilot', aircraftId: 'GUNDAM_STRIKER', isHuman: true, team: 1, x: 1200, y: 1200 });
+    const enemy = createPlaneEntity({ id: 'enemy', callsign: 'Enemy', aircraftId: 'PINK_CAT', isHuman: false, team: 2, x: 1600, y: 1200 });
+    const manual: FlightCommand = {
+      moveX: 1, moveY: 0, aimX: 1, aimY: 0, hasAimInput: true,
+      firePrimary: true, fireMissile: true, triggerBoost: false,
+      triggerShield: false, triggerSpecial: true, triggerTransform: false,
+    };
+    const auto: AutoControlSettings = {
+      autoEvade: true, autoHunt: true, autoAim: false, autoShoot: false,
+      aimAssistPercent: 0, shootIntensityPercent: 0,
+    };
+    const command = (settings = auto, planes = [pilot, enemy]) =>
+      resolvePlayerCommand(pilot, manual, settings, planes, [], [], emptyEvents(), 100_000);
+
+    pilot.hp = pilot.maxHp * 0.28;
+    pilot.armor = 0;
+    expect(command()).toMatchObject({
+      isRecovering: true, firePrimary: false, fireMissile: false, triggerSpecial: false, triggerBoost: true,
+    });
+    expect(command().moveX).toBeLessThan(-0.5);
+    const blocked = resolvePlayerCommand(pilot, manual, auto, [pilot, enemy], [], [
+      { id: 'ridge', x: 990, y: 1200, radius: 95, height: 1, kind: 'PEAK' },
+    ], emptyEvents(), 100_000);
+    expect(blocked.isRecovering).toBe(true);
+    expect(Math.abs(blocked.moveY)).toBeGreaterThan(0.5);
+    expect(command(auto, [pilot])).toMatchObject({ moveX: 0, moveY: 0, triggerBoost: false });
+
+    pilot.hp = pilot.maxHp * 0.7;
+    expect(command().isRecovering).toBe(true);
+    pilot.armor = pilot.maxArmor * 0.5;
+    expect(command().isRecovering).toBeUndefined();
+    expect(command().firePrimary).toBe(true);
+
+    pilot.hp = pilot.maxHp * 0.2;
+    expect(command().isRecovering).toBe(true);
+    expect(command({ ...auto, autoEvade: false, autoHunt: false })).toMatchObject({ moveX: 1, firePrimary: true });
+    pilot.hp = pilot.maxHp * 0.4;
+    expect(command().isRecovering).toBeUndefined();
+  });
+
   it('verifies Auto Roam is absent and Auto Evade disables all attacks', () => {
     const auto: AutoControlSettings = {
       autoAim: true,

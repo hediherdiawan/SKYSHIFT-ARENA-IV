@@ -180,7 +180,6 @@ export function createPlaneEntity(params: {
 
 export class LocalBattleSimulation {
   lastHumanResolvedCommand: FlightCommand | null = null;
-  readonly humanId = 'human_local';
   planes: PlaneEntity[] = [];
   projectiles: ProjectileEntity[] = [];
   items: ItemDropEntity[] = [];
@@ -207,7 +206,8 @@ export class LocalBattleSimulation {
   constructor(
     public config: SimulationConfig,
     private terrain: TerrainBundle,
-    private audio: AudioDirector
+    private audio: AudioDirector,
+    readonly humanId = 'human_local'
   ) {
     this.reset(config, terrain);
   }
@@ -400,6 +400,49 @@ export class LocalBattleSimulation {
     this.spawnItemAt(type, category, label, pos.x, pos.y, nowMs);
   }
 
+  stepMultiplayer(
+    manual: FlightCommand,
+    auto: AutoControlSettings,
+    dt: number,
+    nowMs: number,
+    serverPlayer: PlaneEntity,
+    planes: PlaneEntity[],
+    projectiles: ProjectileEntity[],
+    obstacles: ObstacleEntity[],
+    events: RoomEventState,
+    friendlyFire: boolean
+  ): void {
+    const pilot = this.getHuman();
+    if (!pilot.alive || pilot.deaths !== serverPlayer.deaths) {
+      pilot.x = serverPlayer.x;
+      pilot.y = serverPlayer.y;
+      pilot.vx = serverPlayer.vx;
+      pilot.vy = serverPlayer.vy;
+    }
+    pilot.hp = serverPlayer.hp;
+    pilot.maxHp = serverPlayer.maxHp;
+    pilot.armor = serverPlayer.armor;
+    pilot.maxArmor = serverPlayer.maxArmor;
+    pilot.damageStage = serverPlayer.damageStage;
+    pilot.alive = serverPlayer.alive;
+    pilot.deaths = serverPlayer.deaths;
+    pilot.team = serverPlayer.team;
+    pilot.upgrades = serverPlayer.upgrades;
+    pilot.unlockedDifficulty = serverPlayer.unlockedDifficulty;
+    pilot.lastMissileFiredAt = serverPlayer.lastMissileFiredAt;
+    pilot.divineUntil = serverPlayer.divineUntil;
+    pilot.isEvilBoss = serverPlayer.isEvilBoss;
+    pilot.timeFreezeUntil = serverPlayer.timeFreezeUntil;
+
+    const command = resolvePlayerCommand(pilot, manual, auto, planes, projectiles, obstacles, events, nowMs, friendlyFire);
+    this.lastHumanResolvedCommand = pilot.alive ? command : null;
+    if (pilot.alive) {
+      this.applyFlight(pilot, command, dt, nowMs, obstacles, false);
+    }
+    this.particles.update(dt);
+    this.banners = this.banners.filter((banner) => banner.expiresAt > nowMs);
+  }
+
   step(manualCmd: FlightCommand, autoSettings: AutoControlSettings, dtSec: number, nowMs: number): void {
     const dt = Math.min(0.05, Math.max(0.001, dtSec));
 
@@ -475,7 +518,8 @@ export class LocalBattleSimulation {
             this.projectiles,
             this.terrain.obstacles,
             this.roomEvents,
-            nowMs
+            nowMs,
+            this.config.friendlyFire
           )
         : computeBotCommand(
             plane,
@@ -510,7 +554,14 @@ export class LocalBattleSimulation {
     }
   }
 
-  private applyFlightAndCombat(plane: PlaneEntity, cmd: FlightCommand, dt: number, nowMs: number): void {
+  private applyFlight(
+    plane: PlaneEntity,
+    cmd: FlightCommand,
+    dt: number,
+    nowMs: number,
+    obstacles: ObstacleEntity[],
+    allowLocalShield = true
+  ): void {
     const stats = getEffectiveStats(plane);
     const freezeMult = plane.timeFreezeUntil > nowMs ? 0.25 : 1.0;
 
@@ -521,7 +572,7 @@ export class LocalBattleSimulation {
       plane.energy = Math.min(plane.maxEnergy, plane.energy + 18 * dt);
     }
 
-    if (cmd.triggerShield && plane.energy >= 28 && plane.shieldActiveUntil < nowMs) {
+    if (allowLocalShield && cmd.triggerShield && plane.energy >= 28 && plane.shieldActiveUntil < nowMs) {
       plane.shieldActiveUntil = nowMs + 3600;
       plane.energy -= 28;
       if (plane.isHuman) this.audio.playSfx('SHIELD');
@@ -548,7 +599,7 @@ export class LocalBattleSimulation {
     plane.y = clamp(plane.y + plane.vy * dt, 48, WORLD_HEIGHT - 48);
 
     // Push cleanly out of terrain obstacles
-    for (const obs of this.terrain.obstacles) {
+    for (const obs of obstacles) {
       const dx = plane.x - obs.x;
       const dy = plane.y - obs.y;
       const dist = Math.hypot(dx, dy);
@@ -572,6 +623,11 @@ export class LocalBattleSimulation {
     if (plane.damageStage === 'CRITICAL' && Math.random() < 0.45) {
       this.particles.spawn(plane.x, plane.y, (Math.random() - 0.5) * 40, (Math.random() - 0.5) * 40, 0.55, 5, '#475569', 0.7);
     }
+  }
+
+  private applyFlightAndCombat(plane: PlaneEntity, cmd: FlightCommand, dt: number, nowMs: number): void {
+    this.applyFlight(plane, cmd, dt, nowMs, this.terrain.obstacles);
+    const stats = getEffectiveStats(plane);
 
     // Primary weapon firing
     const primaryType: WeaponType = plane.isMbgBotBoss ? 'NAMPAN_MBG_CANNON' : stats.spec.primaryWeapon;
