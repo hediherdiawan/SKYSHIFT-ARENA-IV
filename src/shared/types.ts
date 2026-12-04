@@ -1,3 +1,5 @@
+const assetBase = import.meta.env?.BASE_URL ?? '/SKYSHIFT-ARENA-IV/';
+
 export const WORLD_WIDTH = 3600;
 export const WORLD_HEIGHT = 3600;
 
@@ -217,7 +219,7 @@ export const AIRCRAFT_CATALOG: Record<AircraftId, AircraftSpec> = {
     id: 'GUNDAM_STRIKER',
     displayName: 'GUNDAM STRIKER',
     role: 'Balanced Interceptor',
-    spriteUrl: '/SKYSHIFT-ARENA-IV/assets/aircraft/aircraft_gundam.png',
+    spriteUrl: `${assetBase}assets/aircraft/aircraft_gundam.png`,
     baseRotationOffsetDeg: 0,
     maxHp: 135,
     maxArmor: 85,
@@ -239,7 +241,7 @@ export const AIRCRAFT_CATALOG: Record<AircraftId, AircraftSpec> = {
     id: 'ICE_PHANTOM',
     displayName: 'ICE PHANTOM',
     role: 'High-Speed Cryo Stealth',
-    spriteUrl: '/SKYSHIFT-ARENA-IV/assets/aircraft/aircraft_ice.png',
+    spriteUrl: `${assetBase}assets/aircraft/aircraft_ice.png`,
     baseRotationOffsetDeg: 0,
     maxHp: 115,
     maxArmor: 70,
@@ -261,7 +263,7 @@ export const AIRCRAFT_CATALOG: Record<AircraftId, AircraftSpec> = {
     id: 'MBG_FLYING_CAFETERIA',
     displayName: 'MBG FLYING CAFETERIA',
     role: 'Armored Support Fortress',
-    spriteUrl: '/SKYSHIFT-ARENA-IV/assets/aircraft/aircraft_mbg.png',
+    spriteUrl: `${assetBase}assets/aircraft/aircraft_mbg.png`,
     baseRotationOffsetDeg: 0,
     maxHp: 180,
     maxArmor: 125,
@@ -283,7 +285,7 @@ export const AIRCRAFT_CATALOG: Record<AircraftId, AircraftSpec> = {
     id: 'PINK_CAT',
     displayName: 'PINK CAT',
     role: 'Ultra-Agile Striker',
-    spriteUrl: '/SKYSHIFT-ARENA-IV/assets/aircraft/aircraft_pink.png',
+    spriteUrl: `${assetBase}assets/aircraft/aircraft_pink.png`,
     baseRotationOffsetDeg: 0,
     maxHp: 110,
     maxArmor: 60,
@@ -305,7 +307,7 @@ export const AIRCRAFT_CATALOG: Record<AircraftId, AircraftSpec> = {
     id: 'ROMULAN_NIGHTMARE',
     displayName: 'ROMULAN NIGHTMARE',
     role: 'Aggressive Predator',
-    spriteUrl: '/SKYSHIFT-ARENA-IV/assets/aircraft/aircraft_romulan.png',
+    spriteUrl: `${assetBase}assets/aircraft/aircraft_romulan.png`,
     baseRotationOffsetDeg: 180,
     maxHp: 150,
     maxArmor: 100,
@@ -327,7 +329,7 @@ export const AIRCRAFT_CATALOG: Record<AircraftId, AircraftSpec> = {
     id: 'SKY_PIRATE',
     displayName: 'SKY PIRATE',
     role: 'Heavy Aerial Galleon',
-    spriteUrl: '/SKYSHIFT-ARENA-IV/assets/aircraft/aircraft_sky_ship.png',
+    spriteUrl: `${assetBase}assets/aircraft/aircraft_sky_ship.png`,
     baseRotationOffsetDeg: 0,
     maxHp: 170,
     maxArmor: 115,

@@ -29,6 +29,9 @@ import {
   TeamId,
 } from './shared/types.ts';
 
+const androidBuild = import.meta.env.MODE === 'android';
+const localProfileKey = 'skyshift_android_profile';
+
 type LobbyTab = 'ARENA' | 'HANGAR' | 'MULTIPLAYER' | 'LEADERBOARD';
 
 function getOrCreateLocalPilotId(): string {
@@ -87,23 +90,33 @@ export default function App() {
   }, [voiceVol, sfxVol, musicVol]);
 
   useEffect(() => {
+    if (androidBuild) return;
     initFirebaseIfConfigured().then((res) => {
       setFirebaseEnabled(res.enabled);
     });
   }, []);
 
   useEffect(() => {
+    const applyProfile = (data: PilotProfile | null) => {
+      if (!data) return;
+      setProfile(data);
+      setCallsign(data.callsign);
+      setSelectedAircraft(data.selectedAircraftId);
+      setUnlockedDifficulty(data.unlockedDifficulty);
+      setSelectedDifficulty(data.selectedDifficulty);
+      setSelectedTeam(data.preferredTeam || 1);
+    };
+    if (androidBuild) {
+      try {
+        applyProfile(JSON.parse(localStorage.getItem(localProfileKey) ?? 'null'));
+      } catch {
+        // A missing or unreadable profile leaves the default pilot settings in place.
+      }
+      return;
+    }
     fetch(`/api/profile/${encodeURIComponent(pilotId)}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((data: PilotProfile | null) => {
-        if (!data) return;
-        setProfile(data);
-        setCallsign(data.callsign);
-        setSelectedAircraft(data.selectedAircraftId);
-        setUnlockedDifficulty(data.unlockedDifficulty);
-        setSelectedDifficulty(data.selectedDifficulty);
-        setSelectedTeam(data.preferredTeam || 1);
-      })
+      .then(applyProfile)
       .catch(() => {});
   }, [pilotId]);
 
@@ -129,18 +142,40 @@ export default function App() {
   }, [tab]);
 
   const persistProfilePatch = (patch: Partial<PilotProfile>) => {
+    const preferences = {
+      userId: pilotId,
+      callsign,
+      selectedAircraftId: selectedAircraft,
+      unlockedDifficulty,
+      selectedDifficulty,
+      preferredTeam: selectedTeam,
+      ...patch,
+    };
+    if (androidBuild) {
+      const next: PilotProfile = {
+        level: 1,
+        xp: 0,
+        coins: 0,
+        highScore: 0,
+        totalKills: 0,
+        totalMatches: 0,
+        unlockedAircraftIds: Object.keys(AIRCRAFT_CATALOG) as AircraftId[],
+        updatedAt: new Date().toISOString(),
+        ...profile,
+        ...preferences,
+      };
+      setProfile(next);
+      try {
+        localStorage.setItem(localProfileKey, JSON.stringify(next));
+      } catch {
+        // Keep the current session playable if storage is unavailable.
+      }
+      return;
+    }
     fetch('/api/profile', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        userId: pilotId,
-        callsign,
-        selectedAircraftId: selectedAircraft,
-        unlockedDifficulty,
-        selectedDifficulty,
-        preferredTeam: selectedTeam,
-        ...patch,
-      }),
+      body: JSON.stringify(preferences),
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((p: PilotProfile | null) => {
@@ -237,7 +272,7 @@ export default function App() {
     setLastMatchSummary(summary);
     setUnlockedDifficulty(summary.unlockedDifficulty);
 
-    fetch('/api/matches', {
+    if (!androidBuild) fetch('/api/matches', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -286,7 +321,7 @@ export default function App() {
           {/* Zone 1: Emblem & Brand Wordmark */}
           <div className="flex items-center gap-3 whitespace-nowrap shrink-0">
             <img
-              src="/SKYSHIFT-ARENA-IV/src/assets/images/skyshift_emblem_icon_1796123452808.jpg"
+              src={`${import.meta.env.BASE_URL}src/assets/images/skyshift_emblem_icon_1796123452808.jpg`}
               alt="SKYSHIFT ARENA IV emblem"
               referrerPolicy="no-referrer"
               className="h-7 w-7 rounded-lg object-cover border border-cyan-500/40 sm:h-9 sm:w-9"
@@ -305,7 +340,7 @@ export default function App() {
                 { id: 'MULTIPLAYER', label: 'Multiplayer' },
                 { id: 'LEADERBOARD', label: 'Leaderboard' },
               ] as const
-            ).map((item) => (
+            ).filter((item) => !androidBuild || item.id === 'ARENA' || item.id === 'HANGAR').map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -335,7 +370,7 @@ export default function App() {
 
         {/* Mobile Tab Row */}
         <div className="flex md:hidden items-center justify-around border-t border-slate-800/60 px-1 py-1.5 text-[10px] sm:px-2 sm:py-2 sm:text-xs">
-          {(['ARENA', 'HANGAR', 'MULTIPLAYER', 'LEADERBOARD'] as const).map((t) => (
+          {(['ARENA', 'HANGAR', 'MULTIPLAYER', 'LEADERBOARD'] as const).filter((t) => !androidBuild || t === 'ARENA' || t === 'HANGAR').map((t) => (
             <button
               key={t}
               type="button"
@@ -594,13 +629,15 @@ export default function App() {
                 >
                   Play Solo
                 </button>
-                <button
-                  type="button"
-                  onClick={handleCreateMultiplayerRoom}
-                  className="flex-1 rounded-lg border border-cyan-500/60 bg-slate-950 py-2.5 text-sm font-semibold text-cyan-300 hover:bg-slate-800"
-                >
-                  Host Room
-                </button>
+                {!androidBuild && (
+                  <button
+                    type="button"
+                    onClick={handleCreateMultiplayerRoom}
+                    className="flex-1 rounded-lg border border-cyan-500/60 bg-slate-950 py-2.5 text-sm font-semibold text-cyan-300 hover:bg-slate-800"
+                  >
+                    Host Room
+                  </button>
+                )}
               </div>
             </aside>
           </div>
